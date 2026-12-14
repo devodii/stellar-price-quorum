@@ -13,12 +13,10 @@ doctest = false
 [dependencies]
 soroban-sdk = { workspace = true }
 quorum-sep40 = { workspace = true }
-quorum-types = { workspace = true, features = ["soroban"] }
-quorum-eval = { workspace = true }
+quorum-types = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
 quorum-testkit = { path = "../../crates/testkit" }
 quorum-mock-oracle = { path = "../mock-oracle" }
-quorum-types = { workspace = true, features = ["soroban", "serde"] }
 serde_json = "1"

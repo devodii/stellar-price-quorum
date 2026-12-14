@@ -34,12 +34,11 @@ Entries below were verified on 2026-12-14 by calling the live contracts through 
 ## Contracts and shared logic (Rust side)
 
 - ASSUMPTION: `soroban-sdk` 30.0.0 matches protocol 30, which both networks run (`getVersionInfo` on testnet, Horizon root on both). `sep-40-oracle` 1.4.0 depends on `soroban-sdk` 25, so its types cannot be reused. `quorum-sep40` defines the identical `Asset`, `PriceData` and `PriceFeedClient`.
-- Building contracts needs stellar-cli 30 or newer (`soroban-sdk` refuses older). Contracts are built one package at a time because the wasm logic crate targets a different wasm target.
-- The Rust toolchain is pinned to 1.98.1 so `artifacts/` hashes are reproducible. `scripts/build-artifacts.sh --verify` rebuilds from a clean temp directory and compares hashes. It passed from a second checkout path on macOS.
+- Building contracts needs stellar-cli 30 or newer (`soroban-sdk` refuses older). 
+- The Rust toolchain is pinned to 1.98.1 so `artifacts/` hashes are reproducible. `scripts/build-artifacts.sh --verify` rebuilds from a clean temp directory and compares hashes. It passed from a second checkout path on macOS and in CI on Linux.
 - Reflector `prices(asset, N)` returns `N + 1` records. The mock returns exactly `N`, as SEP-40 reads, and returns newest first like Reflector. No code in this repo calls `prices` on a real oracle.
 - Hardening beyond the plan: a price that scales to zero or less after normalisation is `NonPositive` (the plan only checked the raw price), because a zero minimum would otherwise divide by zero in the spread calculation. Spread arithmetic overflow withholds the price as `Diverged`. The even count median is `a + (b - a) / 2`, equal to `(a + b) / 2` without overflow. Spread is truncated to whole basis points.
 - With the median policy any disagreement beyond the threshold among healthy sources returns `None`, even when one source is the outlier. Outlier rejection is future work.
 - `report` and `lastprice` both emit `diverged` and `insuff` events. Events emitted inside a transaction that later fails are discarded, so `report` exists to record a disagreement in its own transaction.
 - Resource use of `lastprice` with five sources, native test budget: about 0.6 million CPU instructions and 0.35 MB memory, far below the 400 million instruction limit. `MAX_SOURCES` stays 5.
-- The wasm logic module has a three function C interface (`quorum_alloc`, `quorum_free`, `quorum_evaluate`, `quorum_normalize`) exchanging JSON typed by the OpenAPI spec. Requests with more than `MAX_SOURCES` sources are rejected with an error response.
-
+- The quorum rules exist twice, in Rust inside the router and in TypeScript in `packages/eval`, because the contract must run them on chain and the CLI needs them off chain. A shared WebAssembly build was tried and removed: it added a crate, unsafe FFI, a second build target and an artifact that is not byte identical across operating systems. `fixtures/vectors.json` is the contract between the two.

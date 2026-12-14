@@ -19,7 +19,7 @@ export interface Schema {
   'x-enum-varnames'?: string[];
   'x-subsets'?: Record<string, string[]>;
   'x-soroban'?: 'contracttype' | 'contracterror';
-  'x-rust'?: 'enum' | 'serde';
+  'x-rust'?: 'enum';
   'x-rust-type'?: string;
   'x-rust-name'?: string;
 }
@@ -79,8 +79,5 @@ export function checkSpecAgreesWithConstants(): void {
   }
   if (config?.sources?.maxItems !== constants.MAX_SOURCES?.value) {
     throw new Error('RouterAssetConfig sources maxItems must equal MAX_SOURCES');
-  }
-  if (schemas.EvaluateRequest?.properties?.sources?.maxItems !== constants.MAX_SOURCES?.value) {
-    throw new Error('EvaluateRequest sources maxItems must equal MAX_SOURCES');
   }
 }

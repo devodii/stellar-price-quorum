@@ -327,49 +327,44 @@ components:
       description: A source that returned nothing or trapped instead of a price.
       enum: [missing, broken]
       x-enum-varnames: [Missing, Broken]
-      x-rust: enum
     RawReading:
       type: object
       additionalProperties: false
       description: What one source returned, before it is judged.
-      x-rust: serde
       required: [decimals, timestamp]
       properties:
-        decimals: { type: integer, minimum: 0, x-rust-type: u32 }
+        decimals: { type: integer, minimum: 0 }
         price: { $ref: '#/components/schemas/Int128String' }
-        timestamp: { type: integer, minimum: 0, x-rust-type: u64 }
+        timestamp: { type: integer, minimum: 0 }
         state: { $ref: '#/components/schemas/ReadState' }
     PricePoint:
       type: object
       additionalProperties: false
-      x-rust: serde
       required: [price, timestamp]
       properties:
         price: { $ref: '#/components/schemas/Int128String' }
-        timestamp: { type: integer, minimum: 0, x-rust-type: u64 }
+        timestamp: { type: integer, minimum: 0 }
     Reading:
       type: object
       additionalProperties: false
       description: One source after it was judged and its price scaled to the router decimals.
-      x-rust: serde
       required: [status, price, timestamp]
       properties:
         status: { $ref: '#/components/schemas/Status' }
         price: { $ref: '#/components/schemas/Int128String' }
-        timestamp: { type: integer, minimum: 0, x-rust-type: u64 }
+        timestamp: { type: integer, minimum: 0 }
     EvaluateRequest:
       type: object
       additionalProperties: false
       description: Raw source reads plus the rules to judge and combine them with.
-      x-rust: serde
       required: [policy, out_decimals, now, max_age, min_sources, max_deviation_bps, sources]
       properties:
         policy: { $ref: '#/components/schemas/Policy' }
-        out_decimals: { type: integer, minimum: 0, x-rust-type: u32 }
-        now: { type: integer, minimum: 0, x-rust-type: u64 }
-        max_age: { type: integer, minimum: 1, x-rust-type: u64 }
-        min_sources: { type: integer, minimum: 1, x-rust-type: u32 }
-        max_deviation_bps: { type: integer, minimum: 1, maximum: 10000, x-rust-type: u32 }
+        out_decimals: { type: integer, minimum: 0 }
+        now: { type: integer, minimum: 0 }
+        max_age: { type: integer, minimum: 1 }
+        min_sources: { type: integer, minimum: 1 }
+        max_deviation_bps: { type: integer, minimum: 1, maximum: 10000 }
         sources:
           type: array
           maxItems: 5
@@ -377,13 +372,12 @@ components:
     EvaluateResponse:
       type: object
       additionalProperties: false
-      x-rust: serde
       required: [readings, healthy, consensus, outcome, spread_bps]
       properties:
         readings:
           type: array
           items: { $ref: '#/components/schemas/Reading' }
-        healthy: { type: integer, minimum: 0, x-rust-type: u32 }
+        healthy: { type: integer, minimum: 0 }
         consensus:
           oneOf: [{ $ref: '#/components/schemas/PricePoint' }, { type: 'null' }]
         outcome: { $ref: '#/components/schemas/Outcome' }
@@ -392,34 +386,23 @@ components:
     NormalizeRequest:
       type: object
       additionalProperties: false
-      x-rust: serde
       required: [price, from, to]
       properties:
         price: { $ref: '#/components/schemas/Int128String' }
-        from: { type: integer, minimum: 0, x-rust-type: u32 }
-        to: { type: integer, minimum: 0, x-rust-type: u32 }
+        from: { type: integer, minimum: 0 }
+        to: { type: integer, minimum: 0 }
     NormalizeResponse:
       type: object
       additionalProperties: false
       description: The scaled price, or null when scaling overflows an i128.
-      x-rust: serde
       required: [price]
       properties:
         price:
           oneOf: [{ $ref: '#/components/schemas/Int128String' }, { type: 'null' }]
-    ErrorResponse:
-      type: object
-      additionalProperties: false
-      description: Returned by the wasm logic module when a request cannot be served.
-      x-rust: serde
-      required: [error]
-      properties:
-        error: { type: string }
     Vector:
       type: object
       additionalProperties: false
       description: A shared test vector. Every language runs the same file against the same logic.
-      x-rust: serde
       required: [name, request, expect, statuses]
       properties:
         name: { type: string }

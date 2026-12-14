@@ -3,8 +3,6 @@ resolver = "2"
 members = [
   "crates/sep40",
   "crates/types",
-  "crates/eval",
-  "crates/wasm",
   "crates/testkit",
   "contracts/router",
   "contracts/example-consumer",
@@ -20,8 +18,7 @@ repository = "https://github.com/devodii/stellar-price-quorum"
 [workspace.dependencies]
 soroban-sdk = "=30.0.0"
 quorum-sep40 = { path = "crates/sep40" }
-quorum-types = { path = "crates/types", default-features = false }
-quorum-eval = { path = "crates/eval" }
+quorum-types = { path = "crates/types" }
 
 [profile.release]
 opt-level = "z"

@@ -1,6 +1,6 @@
 [package]
 name = "quorum-types"
-description = "Types and constants generated from the Price Quorum OpenAPI spec"
+description = "Soroban types and constants generated from the Price Quorum OpenAPI spec"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,11 +10,6 @@ repository.workspace = true
 crate-type = ["rlib"]
 doctest = false
 
-[features]
-soroban = ["dep:soroban-sdk", "dep:quorum-sep40"]
-serde = ["dep:serde"]
-
 [dependencies]
-soroban-sdk = { workspace = true, optional = true }
-quorum-sep40 = { workspace = true, optional = true }
-serde = { version = "1", default-features = false, features = ["derive", "alloc"], optional = true }
+soroban-sdk = { workspace = true }
+quorum-sep40 = { workspace = true }

@@ -10,14 +10,14 @@ pnpm codegen            # regenerate Rust and TypeScript types after editing spe
 pnpm build && pnpm test # typecheck and test every TypeScript package
 cargo test --workspace  # test every Rust crate and contract
 pnpm demo               # real testnet demo, needs network access and no secrets
-scripts/build-artifacts.sh [--verify | --verify-contracts]   # rebuild artifacts/, needs stellar-cli 30 or newer
+scripts/build-artifacts.sh [--verify]   # rebuild artifacts/, needs stellar-cli 30 or newer
 ```
 
 The rules for changing code:
 
 - One source of truth. Shapes, enums and constants live in `spec/quorum.openapi.yaml`. Never edit `crates/types/src/generated.rs` or `packages/types/src/generated/`, and never retype a spec value as a string literal. CI fails when the generated files drift.
-- The quorum rules (classify, normalise, aggregate, validate) live only in `crates/eval`. TypeScript reaches them through `packages/eval`, which calls the same code compiled to `artifacts/quorum_eval.wasm`. Do not reimplement them in TypeScript.
-- After changing any Rust that ends up in `artifacts/`, run `scripts/build-artifacts.sh` and commit the result. CI runs `--verify-contracts`. `quorum_eval.wasm` is not byte identical across operating systems, so CI checks it by running the shared vectors through it.
+- The quorum rules (classify, normalise, aggregate, validate) exist twice by necessity: in `contracts/router/src/rules.rs`, which runs on chain, and in `packages/eval`, which `quorum check` and the demo use off chain. Both run `fixtures/vectors.json`. When you change a rule, change both and add a vector.
+- After changing any Rust that ends up in `artifacts/`, run `scripts/build-artifacts.sh` and commit the result. CI runs `--verify`.
 - Shared test vectors are `fixtures/vectors.json`. Add a vector instead of a one-off test when you change a rule.
 - No comments unless they explain something that cannot be read from the code, such as an escape hatch.
 - Commits are atomic, `type: lowercase imperative subject`, no body, no em dashes, no AI attribution.

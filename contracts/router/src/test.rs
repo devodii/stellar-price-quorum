@@ -657,64 +657,97 @@ fn five_sources_fit_in_the_default_test_budget() {
 
 #[test]
 fn every_shared_vector_passes() {
-    let vectors: StdVec<Vector> =
+    let vectors: serde_json::Value =
         serde_json::from_str(include_str!("../../../fixtures/vectors.json")).unwrap();
+    let vectors = vectors.as_array().unwrap();
     assert!(vectors.len() >= 12);
     for v in vectors {
-        let request = &v.request;
+        let name = v["name"].as_str().unwrap();
+        let request = &v["request"];
+        let number = |key: &str| request[key].as_u64().unwrap();
         let env = Env::default();
         env.mock_all_auths();
-        env.ledger().set_timestamp(request.now);
-        let admin = Address::generate(&env);
-        let router = env.register(Router, (admin, usd(), request.out_decimals, 300u32));
+        env.ledger().set_timestamp(number("now"));
+        let out_decimals = number("out_decimals") as u32;
+        let router = env.register(
+            Router,
+            (
+                Address::generate(&env),
+                usd(),
+                out_decimals,
+                DEFAULT_RESOLUTION,
+            ),
+        );
         let xlm = sym(&env, "XLM");
-        let oracles: StdVec<MockOracle> = request
-            .sources
+        let reads = request["sources"].as_array().unwrap();
+        let oracles: StdVec<MockOracle> = reads
             .iter()
-            .map(|s| {
-                let o = MockOracle::custom(&env, s.decimals, 300);
-                if s.state != Some(ReadState::Missing) {
-                    let price = s.price.as_deref().map_or(1, |p| p.parse().unwrap());
-                    o.set_raw(&xlm, price, s.timestamp);
+            .map(|read| {
+                let oracle =
+                    MockOracle::custom(&env, read["decimals"].as_u64().unwrap() as u32, 300);
+                if read["state"] != "missing" {
+                    let price = read["price"].as_str().map_or(1, |p| p.parse().unwrap());
+                    oracle.set_raw(&xlm, price, read["timestamp"].as_u64().unwrap());
                 }
-                o
+                oracle
             })
             .collect();
         let mut sources = Vec::new(&env);
-        for o in &oracles {
+        for oracle in &oracles {
             sources.push_back(Source {
-                oracle: o.address(),
+                oracle: oracle.address(),
                 asset: xlm.clone(),
                 decimals: 0,
             });
         }
+        let policy = match request["policy"].as_str().unwrap() {
+            "median" => Policy::Median,
+            _ => Policy::FirstHealthy,
+        };
         let client = RouterClient::new(&env, &router);
         client.set_asset(
             &xlm,
             &AssetConfig {
                 sources,
-                min_sources: request.min_sources,
-                max_age: request.max_age,
-                max_deviation_bps: request.max_deviation_bps,
-                policy: request.policy,
+                min_sources: number("min_sources") as u32,
+                max_age: number("max_age"),
+                max_deviation_bps: number("max_deviation_bps") as u32,
+                policy,
             },
         );
-        for (o, s) in oracles.iter().zip(&request.sources) {
-            if s.state == Some(ReadState::Broken) {
-                o.set_broken(true);
+        for (oracle, read) in oracles.iter().zip(reads) {
+            if read["state"] == "broken" {
+                oracle.set_broken(true);
             }
         }
         let got = PriceFeedClient::new(&env, &router).lastprice(&xlm);
-        let want = v.expect.as_ref().map(|e| PriceData {
-            price: e.price.parse().unwrap(),
-            timestamp: e.timestamp,
+        let want = v["expect"].as_object().map(|e| PriceData {
+            price: e["price"].as_str().unwrap().parse().unwrap(),
+            timestamp: e["timestamp"].as_u64().unwrap(),
         });
-        assert_eq!(got, want, "vector {:?}", v.name);
-        let statuses: StdVec<Status> = client
+        assert_eq!(got, want, "vector {name:?}");
+        let statuses: StdVec<&str> = v["statuses"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s.as_str().unwrap())
+            .collect();
+        let actual: StdVec<&str> = client
             .sources_status(&xlm)
             .iter()
-            .map(|r| r.status)
+            .map(|r| status_name(r.status))
             .collect();
-        assert_eq!(statuses, v.statuses, "statuses for vector {:?}", v.name);
+        assert_eq!(actual, statuses, "statuses for vector {name:?}");
+    }
+}
+
+fn status_name(status: Status) -> &'static str {
+    match status {
+        Status::Ok => "ok",
+        Status::Stale => "stale",
+        Status::Missing => "missing",
+        Status::NonPositive => "non_positive",
+        Status::Future => "future",
+        Status::Failed => "failed",
     }
 }

@@ -1,10 +1,11 @@
 #![no_std]
 
 mod adapt;
+mod rules;
 
 use adapt::{read_all, summarise};
-use quorum_eval::{normalize, validate_config};
 use quorum_sep40::{Asset, PriceData, PriceFeedClient, PriceFeedTrait};
+use rules::{normalize, validate_config};
 use soroban_sdk::{contract, contractevent, contractimpl, contracttype, Address, Env, Vec};
 
 pub use quorum_types::*;
