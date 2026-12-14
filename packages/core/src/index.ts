@@ -7,3 +7,4 @@ export * from './check.js';
 export * from './snapshot.js';
 export * from './format.js';
 export * from './presets.js';
+export * from './deploy.js';
