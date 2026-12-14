@@ -1,0 +1,25 @@
+version: 1
+network: mainnet
+base: USD
+decimals: 14
+resolution: 300
+router: null
+assets:
+  XLM:
+    key: { other: XLM }
+    policy: median
+    min_sources: 2
+    max_age: 900
+    max_deviation_bps: 100
+    sources:
+      - oracle: reflector-cex
+      - oracle: redstone
+  USDC:
+    key: { other: USDC }
+    policy: median
+    min_sources: 2
+    max_age: 900
+    max_deviation_bps: 100
+    sources:
+      - oracle: reflector-cex
+      - oracle: redstone
