@@ -2,31 +2,14 @@ import {
   formatAge,
   formatPrice,
   jsonReplacer,
-  keyToScVal,
   latestLedgerTime,
   resolveConfig,
-  simulateRead,
+  readRouterStatus,
 } from '@price-quorum/core';
+import { Status } from '@price-quorum/types';
 import { CliError, EXIT_CHECK_FAILED, EXIT_OK } from '../errors.js';
 import { loadContext, rpcFor, type GlobalOptions } from '../options.js';
 import { table } from '../render.js';
-
-interface RouterReading {
-  oracle: string;
-  status: string;
-  price: bigint;
-  timestamp: bigint;
-}
-
-function decodeReadings(value: unknown): RouterReading[] {
-  if (!Array.isArray(value))
-    throw new CliError('router returned an unexpected sources_status result');
-  return value.map((entry) => {
-    const e = entry as { oracle: string; status: unknown; price: bigint; timestamp: bigint };
-    const status = Array.isArray(e.status) ? String(e.status[0]) : String(e.status);
-    return { oracle: e.oracle, status, price: e.price, timestamp: e.timestamp };
-  });
-}
 
 export async function runStatus(assets: string[], g: GlobalOptions): Promise<number> {
   const loaded = loadContext(g);
@@ -43,11 +26,8 @@ export async function runStatus(assets: string[], g: GlobalOptions): Promise<num
   for (const symbol of wanted) {
     const asset = resolved.assets.find((a) => a.symbol === symbol);
     if (!asset) throw new CliError(`asset ${symbol} is not in quorum.yaml`);
-    const raw = await simulateRead(ctx, resolved.router, 'sources_status', [
-      keyToScVal(asset.routerKey),
-    ]);
-    const readings = decodeReadings(raw);
-    const healthy = readings.filter((r) => r.status === 'Ok').length;
+    const readings = await readRouterStatus(ctx, resolved.router, asset.routerKey);
+    const healthy = readings.filter((r) => r.status === Status.OK).length;
     if (healthy < asset.minSources) failed = true;
     output.push({ asset: symbol, healthy, minSources: asset.minSources, readings });
     if (!g.json) {
@@ -57,7 +37,7 @@ export async function runStatus(assets: string[], g: GlobalOptions): Promise<num
         rows.push([
           `${r.oracle.slice(0, 8)}...${r.oracle.slice(-6)}`,
           r.status,
-          r.status === 'Ok' ? formatPrice(r.price, resolved.decimals, 8) : '-',
+          r.status === Status.OK ? formatPrice(r.price, resolved.decimals, 8) : '-',
           r.timestamp === 0n ? '-' : formatAge(now - r.timestamp),
         ]);
       }

@@ -7,12 +7,12 @@ import {
   NETWORKS,
   parseQuorumConfig,
   resolveConfig,
-  type Network,
   type QuorumConfig,
   type Registry,
   type ResolvedConfig,
   type RpcContext,
 } from '@price-quorum/core';
+import { Network } from '@price-quorum/types';
 import { CliError } from './errors.js';
 
 export interface GlobalOptions {
@@ -50,7 +50,7 @@ export function loadContext(g: GlobalOptions): Loaded {
     parseNetwork(g.network) ??
     parseNetwork(process.env['QUORUM_NETWORK']) ??
     config?.network ??
-    'mainnet';
+    Network.MAINNET;
   return { registry, configPath, config, network };
 }
 

@@ -1,5 +1,5 @@
-import { formatAge, formatPrice, type CheckResult, type Flag } from '@price-quorum/core';
-import { INFORMATIONAL_FLAGS } from '@price-quorum/core';
+import { formatAge, formatPrice, INFORMATIONAL_FLAGS, type CheckResult } from '@price-quorum/core';
+import { FailReason, Status } from '@price-quorum/types';
 
 const DISPLAY_DIGITS = 8;
 
@@ -27,7 +27,7 @@ export function renderCheck(result: CheckResult): string {
         ? '-'
         : formatPrice(r.rawPrice, r.decimals, DISPLAY_DIGITS),
       r.age === null ? '-' : formatAge(r.age),
-      r.error && r.status === 'failed' ? `failed (${r.error.slice(0, 60)})` : r.status,
+      r.error && r.status === Status.FAILED ? `failed (${r.error.slice(0, 60)})` : r.status,
     ]);
   }
   for (const line of table(rows)) lines.push(`  ${line}`);
@@ -48,15 +48,13 @@ export function renderCheck(result: CheckResult): string {
 
 function describeReason(result: CheckResult): string {
   switch (result.reason) {
-    case 'insufficient':
+    case FailReason.INSUFFICIENT:
       return `${result.healthy} healthy source${result.healthy === 1 ? '' : 's'}, need ${result.minSources}`;
-    case 'diverged':
+    case FailReason.DIVERGED:
       return `healthy sources differ by more than ${result.maxDeviationBps} bps`;
-    case 'overflow':
+    case FailReason.OVERFLOW:
       return 'price spread overflows 128 bit arithmetic';
     default:
       return 'unknown';
   }
 }
-
-export type { Flag };

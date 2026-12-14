@@ -13,6 +13,7 @@ import {
   mockConstructorArgs,
   parseSnapshot,
   readMeta,
+  readRouterStatus,
   routerConstructorArgs,
   scvAddress,
   scvI128,
@@ -27,6 +28,20 @@ import {
   type RpcContext,
 } from '@price-quorum/core';
 import { normalize } from '@price-quorum/eval';
+import {
+  DEFAULT_BASE_SYMBOL,
+  DEFAULT_DECIMALS,
+  DEFAULT_MAX_AGE,
+  DEFAULT_MAX_DEVIATION_BPS,
+  DEFAULT_MIN_SOURCES,
+  DEFAULT_RESOLUTION,
+  EVENT_DIVERGED,
+  EVENT_NAMESPACE,
+  Network,
+  Policy,
+  SnapshotNetwork,
+  Status,
+} from '@price-quorum/types';
 import { loadWasm } from '../artifacts.js';
 import { CliError, EXIT_OK } from '../errors.js';
 import { rpcFor, type GlobalOptions } from '../options.js';
@@ -35,7 +50,7 @@ import { table } from '../render.js';
 const snapshotPath = fileURLToPath(new URL('../../../../fixtures/snapshot.json', import.meta.url));
 
 const EXPLORER = 'https://stellar.expert/explorer/testnet';
-const USD: ResolvedKey = { kind: 'other', symbol: 'USD' };
+const USD: ResolvedKey = { kind: 'other', symbol: DEFAULT_BASE_SYMBOL };
 const MOCK_DECIMALS = [14, 8, 18] as const;
 const MOCK_LABELS = ['mock-a', 'mock-b', 'mock-c'] as const;
 const MOCK_FEEDS = ['reflector', 'redstone', 'reflector'] as const;
@@ -76,23 +91,6 @@ function tuple(asset: ResolvedKey, price: bigint, timestamp: bigint): xdr.ScVal 
   return xdr.ScVal.scvVec([keyToScVal(asset), scvI128(price), scvU64(timestamp)]);
 }
 
-async function readStatuses(ctx: RpcContext, router: string, symbol: string) {
-  const raw = (await simulateRead(ctx, router, 'sources_status', [
-    keyToScVal(xlmOrUsdKey(symbol)),
-  ])) as {
-    oracle: string;
-    status: unknown;
-    price: bigint;
-    timestamp: bigint;
-  }[];
-  return raw.map((r) => ({
-    oracle: r.oracle,
-    status: Array.isArray(r.status) ? String(r.status[0]) : String(r.status),
-    price: r.price,
-    timestamp: r.timestamp,
-  }));
-}
-
 async function readValue(
   ctx: RpcContext,
   consumer: string,
@@ -114,10 +112,10 @@ async function readValue(
 }
 
 export async function runDemo(g: GlobalOptions): Promise<number> {
-  if (g.network && g.network !== 'testnet') {
+  if (g.network && g.network !== Network.TESTNET) {
     throw new CliError('the demo only runs on testnet');
   }
-  const ctx = rpcFor('testnet', g);
+  const ctx = rpcFor(Network.TESTNET, g);
   const records: Record_[] = [];
   let n = 0;
 
@@ -160,7 +158,7 @@ export async function runDemo(g: GlobalOptions): Promise<number> {
           ctx,
           signer,
           upload.hash,
-          mockConstructorArgs(admin, USD, decimals, 300),
+          mockConstructorArgs(admin, USD, decimals, DEFAULT_RESOLUTION),
         );
         mocks.push({ label: MOCK_LABELS[i]!, id: created.contractId, decimals, prices: {} });
         records.push({
@@ -178,7 +176,7 @@ export async function runDemo(g: GlobalOptions): Promise<number> {
     await step('seed the mocks from the snapshot', async (num) => {
       const now = await latestLedgerTime(ctx);
       const origin =
-        snapshot.network === 'sample'
+        snapshot.network === SnapshotNetwork.SAMPLE
           ? 'sample values, not captured prices'
           : `captured from ${snapshot.network} at ${snapshot.captured_at}`;
       for (let i = 0; i < 3; i++) {
@@ -214,7 +212,11 @@ export async function runDemo(g: GlobalOptions): Promise<number> {
         ctx,
         signer,
         upload.hash,
-        routerConstructorArgs(admin, { baseKey: USD, decimals: 14, resolution: 300 }),
+        routerConstructorArgs(admin, {
+          baseKey: USD,
+          decimals: DEFAULT_DECIMALS,
+          resolution: DEFAULT_RESOLUTION,
+        }),
       );
       routerId = created.contractId;
       records.push({ what: 'router contract', kind: 'contract', id: routerId });
@@ -222,10 +224,10 @@ export async function runDemo(g: GlobalOptions): Promise<number> {
       const assets: ResolvedAsset[] = ASSETS.map((symbol) => ({
         symbol,
         routerKey: xlmOrUsdKey(symbol),
-        policy: 'median',
-        minSources: 2,
-        maxAge: 600,
-        maxDeviationBps: 100,
+        policy: Policy.MEDIAN,
+        minSources: DEFAULT_MIN_SOURCES,
+        maxAge: DEFAULT_MAX_AGE,
+        maxDeviationBps: DEFAULT_MAX_DEVIATION_BPS,
         sources: mocks.map((m) => ({
           label: m.label,
           oracleId: null,
@@ -243,7 +245,7 @@ export async function runDemo(g: GlobalOptions): Promise<number> {
       for (const c of configured)
         records.push({ what: `router set_asset ${c.asset}`, kind: 'tx', id: c.txHash });
       console.log(
-        `${num}. deployed router ${routerId}, ${ASSETS.join(' and ')} on three sources, median, min 2, max age 600s, max deviation 100 bps`,
+        `${num}. deployed router ${routerId}, ${ASSETS.join(' and ')} on three sources, ${Policy.MEDIAN}, min ${DEFAULT_MIN_SOURCES}, max age ${DEFAULT_MAX_AGE}s, max deviation ${DEFAULT_MAX_DEVIATION_BPS} bps`,
       );
     });
 
@@ -263,14 +265,14 @@ export async function runDemo(g: GlobalOptions): Promise<number> {
 
     const amount = 100n * 10n ** 7n;
     const show = async (headline: string) => {
-      const readings = await readStatuses(ctx, routerId, 'XLM');
+      const readings = await readRouterStatus(ctx, routerId, xlmOrUsdKey('XLM'));
       const now = await latestLedgerTime(ctx);
       const rows = [['source', 'status', 'price (router decimals)', 'age']];
       readings.forEach((r, i) => {
         rows.push([
           mocks[i]!.label,
           r.status,
-          r.status === 'Ok' ? formatPrice(r.price, 14, 8) : '-',
+          r.status === Status.OK ? formatPrice(r.price, DEFAULT_DECIMALS, 8) : '-',
           r.timestamp === 0n ? '-' : formatAge(now - r.timestamp),
         ]);
       });
@@ -281,7 +283,7 @@ export async function runDemo(g: GlobalOptions): Promise<number> {
       console.log(`${headline}`);
       for (const line of table(rows)) console.log(`     ${line}`);
       console.log(
-        `     router lastprice: ${last ? `${formatPrice(last.price, 14, 8)} USD` : 'None'}`,
+        `     router lastprice: ${last ? `${formatPrice(last.price, DEFAULT_DECIMALS, 8)} USD` : 'None'}`,
       );
       console.log(
         `     consumer value of 100 XLM: ${result.ok ? `${formatPrice(result.value, 7)} USD` : `error ${result.error}`}`,
@@ -306,7 +308,7 @@ export async function runDemo(g: GlobalOptions): Promise<number> {
       const { readings, result } = await show(
         `${num}. mock-a XLM timestamp set two hours back, read again`,
       );
-      if (readings[0]!.status !== 'Stale' || !result.ok) {
+      if (readings[0]!.status !== Status.STALE || !result.ok) {
         throw new Error('expected mock-a Stale and a price from the other two sources');
       }
     });
@@ -370,7 +372,7 @@ async function confirmDivergedEvent(
           return null;
         }
       });
-      return topics[0] === 'quorum' && topics[1] === 'diverged';
+      return topics[0] === EVENT_NAMESPACE && topics[1] === EVENT_DIVERGED;
     });
   } catch {
     return false;

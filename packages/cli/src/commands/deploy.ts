@@ -10,6 +10,7 @@ import {
   uploadWasm,
   WASM_FILES,
 } from '@price-quorum/core';
+import { Network } from '@price-quorum/types';
 import { parseDocument } from 'yaml';
 import { loadWasm } from '../artifacts.js';
 import { CliError, EXIT_OK } from '../errors.js';
@@ -54,7 +55,7 @@ export async function runDeploy(options: DeployOptions, g: GlobalOptions): Promi
       `asset ${a.symbol}  ${a.policy}, ${a.sources.length} sources (${a.sources.map((s) => s.label).join(', ')}), min ${a.minSources}`,
     );
   }
-  if (loaded.network === 'mainnet' && !options.yes) {
+  if (loaded.network === Network.MAINNET && !options.yes) {
     throw new CliError(
       'this deploys to mainnet and costs real XLM; review the summary above and pass --yes',
     );
@@ -63,11 +64,11 @@ export async function runDeploy(options: DeployOptions, g: GlobalOptions): Promi
   try {
     await ctx.server.getAccount(signer.publicKey());
   } catch {
-    if (loaded.network === 'testnet' && options.fund) {
+    if (loaded.network === Network.TESTNET && options.fund) {
       console.log('funding deployer with friendbot');
       await fundWithFriendbot(signer.publicKey());
     } else {
-      const hint = loaded.network === 'testnet' ? 'fund it or pass --fund' : 'fund it first';
+      const hint = loaded.network === Network.TESTNET ? 'fund it or pass --fund' : 'fund it first';
       throw new CliError(
         `account ${signer.publicKey()} does not exist on ${loaded.network}; ${hint}`,
       );
