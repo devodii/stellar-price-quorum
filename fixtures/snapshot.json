@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "network": "mainnet",
+  "captured_at": 1797285776,
+  "oracles": {
+    "reflector": {
+      "address": "CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN",
+      "decimals": 14,
+      "resolution": 300,
+      "base": "USD",
+      "prices": {
+        "XLM": [
+          {
+            "price": "11980677016756",
+            "timestamp": 1797285600
+          }
+        ],
+        "USDC": [
+          {
+            "price": "100071699309953",
+            "timestamp": 1797285600
+          }
+        ],
+        "BTC": [
+          {
+            "price": "4637362155074354501",
+            "timestamp": 1797285600
+          }
+        ],
+        "ETH": [
+          {
+            "price": "142357301631369666",
+            "timestamp": 1797285600
+          }
+        ],
+        "EURC": [
+          {
+            "price": "107479498285702",
+            "timestamp": 1797285600
+          }
+        ]
+      }
+    },
+    "redstone": {
+      "address": "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF",
+      "decimals": 8,
+      "resolution": 43200,
+      "base": "USD",
+      "prices": {
+        "XLM": [
+          {
+            "price": "11973388",
+            "timestamp": 1797285390
+          }
+        ],
+        "USDC": [
+          {
+            "price": "99986441",
+            "timestamp": 1797285636
+          }
+        ],
+        "EURC": [
+          {
+            "price": "107416083",
+            "timestamp": 1797263430
+          }
+        ]
+      }
+    }
+  }
+}
