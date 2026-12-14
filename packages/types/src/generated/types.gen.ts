@@ -390,13 +390,6 @@ export type NormalizeResponse = {
 };
 
 /**
- * Returned by the wasm logic module when a request cannot be served.
- */
-export type ErrorResponse = {
-    error: string;
-};
-
-/**
  * A shared test vector. Every language runs the same file against the same logic.
  */
 export type Vector = {

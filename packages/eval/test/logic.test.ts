@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { Outcome, Policy, zVector } from '@price-quorum/types';
 import { describe, expect, it } from 'vitest';
-import { LogicError, evaluate, normalize } from '../src/index.js';
+import { evaluate, normalize } from '../src/index.js';
 
 const vectors = zVector
   .array()
   .parse(JSON.parse(readFileSync(new URL('../../../fixtures/vectors.json', import.meta.url), 'utf8')));
 
-describe('shared vectors run through the wasm logic', () => {
+describe('shared vectors', () => {
   it('has vectors', () => expect(vectors.length).toBeGreaterThanOrEqual(12));
 
   it.each(vectors.map((v) => [v.name, v] as const))('%s', (_name, v) => {
@@ -37,7 +37,6 @@ describe('evaluate', () => {
 
   it('throws a readable error for more sources than a router supports', () => {
     const sources = Array.from({ length: 6 }, () => request.sources[0]!);
-    expect(() => evaluate({ ...request, sources })).toThrow(LogicError);
     expect(() => evaluate({ ...request, sources })).toThrow(/at most 5/);
   });
 });

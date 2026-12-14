@@ -253,13 +253,6 @@ export const zNormalizeResponse = z.strictObject({
 });
 
 /**
- * Returned by the wasm logic module when a request cannot be served.
- */
-export const zErrorResponse = z.strictObject({
-    error: z.string()
-});
-
-/**
  * A shared test vector. Every language runs the same file against the same logic.
  */
 export const zVector = z.strictObject({
