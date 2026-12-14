@@ -1,8 +1,8 @@
 # Agent guide
 
-## Working in this repo
+## Working on Price Quorum
 
-Run everything from the repo root.
+Run everything from the project root.
 
 ```
 pnpm install --frozen-lockfile
@@ -26,7 +26,7 @@ The rules for changing code:
 - Prices are `i128` in Rust and `bigint` or decimal strings in TypeScript. Never use floats for prices.
 - Never write to mainnet from automated code. The mock oracle is testnet only.
 
-## Working in another repo that reads a price oracle
+## Working on a project that reads a price oracle
 
 - Test against `quorum-testkit` and do not write a mock oracle. It gives you Reflector and RedStone shaped mocks, one line failure scenarios (`stale_by`, `drop_asset`, `skew_bps`, `set_zero`, `set_negative`, `set_broken`) and real price snapshots.
 - Get oracle addresses and per oracle asset keys from the registry (`registry/feeds.yaml`, the `list_feeds` MCP tool or `quorum check`), never from memory. Only entries with `verified: true` are safe to use.

@@ -1,6 +1,11 @@
+---
+title: The census
+nav_order: 9
+---
+
 # Census of Soroban repos that read a price oracle
 
-Aggregate numbers only. No repo is named. Read [METHOD.md](METHOD.md) for how the numbers were produced and what they cannot tell you.
+Aggregate numbers only. No repo is named. Read [method](method) for how the numbers were produced and what they cannot tell you.
 
 ## Scope
 

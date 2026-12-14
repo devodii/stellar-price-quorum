@@ -1,3 +1,8 @@
+---
+title: Future work
+nav_order: 11
+---
+
 # Future work
 
 Things we considered and left out of this release.
@@ -7,6 +12,5 @@ Things we considered and left out of this release.
 - TWAP, confidence intervals and market hours schedules.
 - Upgradeable routers. Each team deploys its own router so nobody has to trust a shared admin key.
 - Chainlink and Pyth adapters.
-- A GitHub Action that runs `quorum check` in CI.
 - Reading RedStone's dedicated per asset feeds, which are not SEP-40 and report millisecond timestamps.
 - Publishing the crates and packages to crates.io and npm.

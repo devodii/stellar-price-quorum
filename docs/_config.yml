@@ -1,0 +1,11 @@
+title: Price Quorum
+description: Test against realistic Stellar oracles, then ship behind more than one
+remote_theme: just-the-docs/just-the-docs
+url: https://devodii.github.io
+baseurl: /stellar-price-quorum
+color_scheme: light
+search_enabled: true
+heading_anchors: true
+aux_links:
+  GitHub: https://github.com/devodii/stellar-price-quorum
+aux_links_new_tab: true

@@ -1,10 +1,15 @@
+---
+title: Census method and limits
+nav_order: 10
+---
+
 # Method and limits of the census
 
 ## What was done
 
-A dataset of Soroban repos was scanned for contracts that read a price oracle. The dataset had 9,210 repos, or 8,984 after removing forks. The scan found 130 repos that read a price oracle and labelled each with the properties in [census.md](census.md): provider, project type, whether it wrote its own mock, whether it reads one source, whether it checks staleness, and whether it unwraps the price `Option`.
+A dataset of Soroban repos was scanned for contracts that read a price oracle. The dataset had 9,210 repos, or 8,984 after removing forks. The scan found 130 repos that read a price oracle and labelled each with the properties in [the census](census): provider, project type, whether it wrote its own mock, whether it reads one source, whether it checks staleness, and whether it unwraps the price `Option`.
 
-The scanner is not part of this repository. This repo contains only the aggregate results, and the tables in `census.md` are the complete record of what we publish.
+The scanner is not part of Price Quorum. We publish only the aggregate results, and the tables on the census page are the complete record.
 
 ## Limits you should keep in mind
 
