@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { resolveConfig } from '@price-quorum/core';
-import { Keypair } from '@stellar/stellar-sdk';
 import {
   Network,
   SnapshotNetwork,
@@ -10,7 +9,7 @@ import {
 } from '@price-quorum/types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildTargets } from '../src/commands/check.js';
-import { describeDeployment, signerFromEnv, writeRouterAddress } from '../src/commands/deploy.js';
+import { describeDeployment, writeRouterAddress } from '../src/commands/deploy.js';
 import { describeSnapshot } from '../src/commands/snapshot.js';
 import { renderStatus, summarizeStatus } from '../src/commands/status.js';
 import { CliError } from '../src/errors.js';
@@ -108,16 +107,6 @@ describe('status', () => {
 });
 
 describe('deploy helpers', () => {
-  it('reads the signer from the environment and never echoes the secret', () => {
-    const keypair = Keypair.random();
-    vi.stubEnv('QUORUM_SECRET_KEY', keypair.secret());
-    expect(signerFromEnv().publicKey()).toBe(keypair.publicKey());
-    vi.stubEnv('QUORUM_SECRET_KEY', 'not a key');
-    expect(() => signerFromEnv()).toThrow('QUORUM_SECRET_KEY is not a valid secret key');
-    vi.stubEnv('QUORUM_SECRET_KEY', '');
-    expect(() => signerFromEnv()).toThrow(/not set/);
-  });
-
   it('writes the router address and keeps comments and fields', () => {
     const path = writeTemp('quorum.yaml', QUORUM_YAML);
     writeRouterAddress(path, ORACLE);

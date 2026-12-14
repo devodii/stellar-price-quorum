@@ -6,6 +6,7 @@ import {
   feedConstructorArgs,
   fundWithFriendbot,
   keyLabel,
+  signerFromEnv,
   uploadWasm,
   type ResolvedConfig,
   type RpcContext,
@@ -16,22 +17,9 @@ import { loadWasm, WASM_FILES } from '../artifacts.js';
 import { CliError, EXIT_OK } from '../errors.js';
 import { loadContext, requireResolved, rpcFor, type GlobalOptions } from '../options.js';
 
-const SECRET_KEY_VARIABLE = 'QUORUM_SECRET_KEY';
-
 export interface DeployOptions {
   yes?: boolean;
   fund?: boolean;
-}
-
-export function signerFromEnv(): Keypair {
-  const secret = process.env[SECRET_KEY_VARIABLE];
-  if (!secret)
-    throw new CliError(`${SECRET_KEY_VARIABLE} is not set; export a funded account secret key`);
-  try {
-    return Keypair.fromSecret(secret);
-  } catch {
-    throw new CliError(`${SECRET_KEY_VARIABLE} is not a valid secret key`);
-  }
 }
 
 export function writeRouterAddress(configPath: string, address: string): void {

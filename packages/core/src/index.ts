@@ -13,5 +13,6 @@ export * from './router.js';
 export * from './rpc.js';
 export * from './schema.js';
 export * from './scval.js';
+export * from './signer.js';
 export * from './snapshot.js';
 export * from './transaction.js';
