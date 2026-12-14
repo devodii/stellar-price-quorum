@@ -1,6 +1,6 @@
 [package]
 name = "quorum-eval"
-description = "Pure price quorum logic: classify, normalise, evaluate and validate"
+description = "The Price Quorum rules: judge each source, scale prices and combine them"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,11 +11,5 @@ crate-type = ["rlib"]
 doctest = false
 
 [dependencies]
-soroban-sdk = { workspace = true }
-quorum-sep40 = { workspace = true }
 quorum-types = { workspace = true }
 
-[dev-dependencies]
-soroban-sdk = { workspace = true, features = ["testutils"] }
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"

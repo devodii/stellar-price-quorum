@@ -1,15 +1,14 @@
 #![no_std]
 
+mod aggregate;
 mod classify;
 mod config;
-mod evaluate;
 mod normalize;
 
-pub use classify::classify;
+pub use aggregate::{aggregate, Aggregate, Consensus, TooManyReadings};
+pub use classify::{classify, Read, Reading};
 pub use config::validate_config;
-pub use evaluate::evaluate;
 pub use normalize::normalize;
-pub use quorum_types::Outcome;
 
 #[cfg(test)]
 mod test;

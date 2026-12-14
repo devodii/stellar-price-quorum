@@ -1,29 +1,27 @@
-use quorum_types::{AssetConfig, RouterError, BPS_SCALE, MAX_SOURCES};
+use quorum_types::{RouterError, BPS_SCALE, MAX_SOURCES};
 
-pub fn validate_config(config: &AssetConfig) -> Result<(), RouterError> {
-    let count = config.sources.len();
-    if count == 0 {
+pub fn validate_config(
+    sources: usize,
+    min_sources: u32,
+    max_age: u64,
+    max_deviation_bps: u32,
+    is_duplicate: impl Fn(usize, usize) -> bool,
+) -> Result<(), RouterError> {
+    if sources == 0 {
         return Err(RouterError::InvalidConfig);
     }
-    if count > MAX_SOURCES {
+    if sources > MAX_SOURCES as usize {
         return Err(RouterError::TooManySources);
     }
-    if config.min_sources < 1
-        || config.min_sources > count
-        || config.max_age == 0
-        || config.max_deviation_bps < 1
-        || config.max_deviation_bps > BPS_SCALE
-    {
+    let sensible = (1..=sources as u32).contains(&min_sources)
+        && max_age > 0
+        && (1..=BPS_SCALE).contains(&max_deviation_bps);
+    if !sensible {
         return Err(RouterError::InvalidConfig);
     }
-    for i in 0..count {
-        let a = config.sources.get(i).unwrap();
-        for j in (i + 1)..count {
-            let b = config.sources.get(j).unwrap();
-            if a.oracle == b.oracle && a.asset == b.asset {
-                return Err(RouterError::DuplicateSource);
-            }
-        }
+    let any_duplicate = (0..sources).any(|i| (i + 1..sources).any(|j| is_duplicate(i, j)));
+    if any_duplicate {
+        return Err(RouterError::DuplicateSource);
     }
     Ok(())
 }

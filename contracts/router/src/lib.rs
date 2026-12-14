@@ -1,7 +1,10 @@
 #![no_std]
 
-use quorum_eval::{classify, evaluate, normalize, validate_config};
-use quorum_sep40::{PriceFeedClient, PriceFeedTrait};
+mod adapt;
+
+use adapt::{read_all, summarise};
+use quorum_eval::{normalize, validate_config};
+use quorum_sep40::{Asset, PriceData, PriceFeedClient, PriceFeedTrait};
 use soroban_sdk::{contract, contractevent, contractimpl, contracttype, Address, Env, Vec};
 
 pub use quorum_types::*;
@@ -70,71 +73,13 @@ fn bump_config(env: &Env, asset: &Asset) {
     );
 }
 
-fn read_source(
-    env: &Env,
-    now: u64,
-    cfg: &AssetConfig,
-    src: &Source,
-    out_decimals: u32,
-) -> SourceReading {
-    let reading = |status: Status, price: i128, timestamp: u64| SourceReading {
-        oracle: src.oracle.clone(),
-        status,
-        price,
-        timestamp,
-    };
-    let fetched = PriceFeedClient::new(env, &src.oracle).try_lastprice(&src.asset);
-    let data = match fetched {
-        Ok(Ok(Some(data))) => data,
-        Ok(Ok(None)) => return reading(Status::Missing, 0, 0),
-        _ => return reading(Status::Failed, 0, 0),
-    };
-    let (status, price) = classify(
-        data.price,
-        data.timestamp,
-        src.decimals,
-        out_decimals,
-        now,
-        cfg.max_age,
-    );
-    reading(status, price, data.timestamp)
-}
-
-fn read_all(env: &Env, cfg: &AssetConfig) -> Vec<SourceReading> {
-    let now = env.ledger().timestamp();
-    let decimals = router_decimals(env);
-    let mut out = Vec::new(env);
-    for src in cfg.sources.iter() {
-        out.push_back(read_source(env, now, cfg, &src, decimals));
+fn emit_outcome(env: &Env, asset: &Asset, outcome: Outcome, readings: Vec<SourceReading>) {
+    let asset = asset.clone();
+    match outcome {
+        Outcome::Ok => {}
+        Outcome::Insufficient => Insufficient { asset, readings }.publish(env),
+        Outcome::Diverged => Diverged { asset, readings }.publish(env),
     }
-    out
-}
-
-fn resolve(env: &Env, asset: &Asset, emit: bool) -> Option<PriceData> {
-    let cfg = load_config(env, asset)?;
-    let readings = read_all(env, &cfg);
-    let (result, outcome) = evaluate(
-        cfg.policy,
-        cfg.min_sources,
-        cfg.max_deviation_bps,
-        &readings,
-    );
-    if emit {
-        match outcome {
-            Outcome::Insufficient => Insufficient {
-                asset: asset.clone(),
-                readings,
-            }
-            .publish(env),
-            Outcome::Diverged => Diverged {
-                asset: asset.clone(),
-                readings,
-            }
-            .publish(env),
-            Outcome::Ok => {}
-        }
-    }
-    result
 }
 
 fn probe_source(env: &Env, src: &Source, base: &Asset) -> Result<u32, RouterError> {
@@ -150,10 +95,9 @@ fn probe_source(env: &Env, src: &Source, base: &Asset) -> Result<u32, RouterErro
     }
 }
 
-fn first_source_client<'a>(env: &'a Env, asset: &Asset) -> Option<(PriceFeedClient<'a>, Source)> {
-    let cfg = load_config(env, asset)?;
-    let src = cfg.sources.get(0)?;
-    Some((PriceFeedClient::new(env, &src.oracle), src))
+fn first_source<'a>(env: &'a Env, asset: &Asset) -> Option<(PriceFeedClient<'a>, Source)> {
+    let source = load_config(env, asset)?.sources.get(0)?;
+    Some((PriceFeedClient::new(env, &source.oracle), source))
 }
 
 #[contractimpl]
@@ -170,7 +114,20 @@ impl Router {
 
     pub fn set_asset(env: Env, asset: Asset, config: AssetConfig) -> Result<(), RouterError> {
         admin(&env).require_auth();
-        validate_config(&config)?;
+        let same_source = |i: usize, j: usize| {
+            let (a, b) = (
+                config.sources.get(i as u32).unwrap(),
+                config.sources.get(j as u32).unwrap(),
+            );
+            a.oracle == b.oracle && a.asset == b.asset
+        };
+        validate_config(
+            config.sources.len() as usize,
+            config.min_sources,
+            config.max_age,
+            config.max_deviation_bps,
+            same_source,
+        )?;
         let base: Asset = env.storage().instance().get(&Key::Base).unwrap();
         let mut sources = Vec::new(&env);
         for src in config.sources.iter() {
@@ -197,10 +154,8 @@ impl Router {
             .persistent()
             .remove(&Key::Config(asset.clone()));
         let mut kept = Vec::new(&env);
-        for a in assets_list(&env).iter() {
-            if a != asset {
-                kept.push_back(a);
-            }
+        for a in assets_list(&env).iter().filter(|a| *a != asset) {
+            kept.push_back(a);
         }
         env.storage().instance().set(&Key::Assets, &kept);
         bump_instance(&env);
@@ -217,32 +172,15 @@ impl Router {
     }
 
     pub fn sources_status(env: Env, asset: Asset) -> Result<Vec<SourceReading>, RouterError> {
-        let cfg = load_config(&env, &asset).ok_or(RouterError::AssetNotConfigured)?;
-        Ok(read_all(&env, &cfg))
+        let config = load_config(&env, &asset).ok_or(RouterError::AssetNotConfigured)?;
+        Ok(read_all(&env, &config, router_decimals(&env)))
     }
 
     pub fn report(env: Env, asset: Asset) -> Result<Vec<SourceReading>, RouterError> {
-        let cfg = load_config(&env, &asset).ok_or(RouterError::AssetNotConfigured)?;
-        let readings = read_all(&env, &cfg);
-        let (_, outcome) = evaluate(
-            cfg.policy,
-            cfg.min_sources,
-            cfg.max_deviation_bps,
-            &readings,
-        );
-        match outcome {
-            Outcome::Insufficient => Insufficient {
-                asset: asset.clone(),
-                readings: readings.clone(),
-            }
-            .publish(&env),
-            Outcome::Diverged => Diverged {
-                asset: asset.clone(),
-                readings: readings.clone(),
-            }
-            .publish(&env),
-            Outcome::Ok => {}
-        }
+        let config = load_config(&env, &asset).ok_or(RouterError::AssetNotConfigured)?;
+        let readings = read_all(&env, &config, router_decimals(&env));
+        let summary = summarise(&env, &config, &readings);
+        emit_outcome(&env, &asset, summary.outcome, readings.clone());
         Ok(readings)
     }
 
@@ -274,12 +212,11 @@ impl PriceFeedTrait for Router {
 
     /// Passes through to the first configured source without any cross-check.
     fn price(env: Env, asset: Asset, timestamp: u64) -> Option<PriceData> {
-        let (client, src) = first_source_client(&env, &asset)?;
-        let data = match client.try_price(&src.asset, &timestamp) {
-            Ok(Ok(Some(d))) => d,
-            _ => return None,
+        let (client, source) = first_source(&env, &asset)?;
+        let Ok(Ok(Some(data))) = client.try_price(&source.asset, &timestamp) else {
+            return None;
         };
-        let price = normalize(data.price, src.decimals, router_decimals(&env))?;
+        let price = normalize(data.price, source.decimals, router_decimals(&env))?;
         Some(PriceData {
             price,
             timestamp: data.timestamp,
@@ -288,24 +225,30 @@ impl PriceFeedTrait for Router {
 
     /// Passes through to the first configured source without any cross-check.
     fn prices(env: Env, asset: Asset, records: u32) -> Option<Vec<PriceData>> {
-        let (client, src) = first_source_client(&env, &asset)?;
-        let list = match client.try_prices(&src.asset, &records) {
-            Ok(Ok(Some(l))) => l,
-            _ => return None,
+        let (client, source) = first_source(&env, &asset)?;
+        let Ok(Ok(Some(list))) = client.try_prices(&source.asset, &records) else {
+            return None;
         };
         let decimals = router_decimals(&env);
         let mut out = Vec::new(&env);
-        for d in list.iter() {
+        for data in list.iter() {
             out.push_back(PriceData {
-                price: normalize(d.price, src.decimals, decimals)?,
-                timestamp: d.timestamp,
+                price: normalize(data.price, source.decimals, decimals)?,
+                timestamp: data.timestamp,
             });
         }
         Some(out)
     }
 
     fn lastprice(env: Env, asset: Asset) -> Option<PriceData> {
-        resolve(&env, &asset, true)
+        let config = load_config(&env, &asset)?;
+        let readings = read_all(&env, &config, router_decimals(&env));
+        let summary = summarise(&env, &config, &readings);
+        emit_outcome(&env, &asset, summary.outcome, readings);
+        summary.consensus.map(|c| PriceData {
+            price: c.price,
+            timestamp: c.timestamp,
+        })
     }
 }
 

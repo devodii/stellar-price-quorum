@@ -1,36 +1,29 @@
 extern crate std;
 
 use super::*;
-use quorum_sep40::{Asset, PriceData};
-use quorum_types::{AssetConfig, Policy, RouterError, Source, SourceReading, Status};
-use serde::Deserialize;
-use soroban_sdk::{testutils::Address as _, vec, Address, Env, Symbol, Vec};
-use std::{string::String, vec::Vec as StdVec};
+use quorum_types::{Outcome, Policy, RouterError, Status};
 
-fn reading(env: &Env, status: Status, price: i128, timestamp: u64) -> SourceReading {
-    SourceReading {
-        oracle: Address::generate(env),
-        status,
+fn price(price: i128, timestamp: u64, decimals: u32) -> Read {
+    Read::Price {
+        price,
+        timestamp,
+        decimals,
+    }
+}
+
+fn ok(price: i128, timestamp: u64) -> Reading {
+    Reading {
+        status: Status::Ok,
         price,
         timestamp,
     }
 }
 
-fn source(env: &Env, oracle: &Address, key: &str) -> Source {
-    Source {
-        oracle: oracle.clone(),
-        asset: Asset::Other(Symbol::new(env, key)),
-        decimals: 14,
-    }
-}
-
-fn config(sources: Vec<Source>) -> AssetConfig {
-    AssetConfig {
-        sources,
-        min_sources: 1,
-        max_age: 300,
-        max_deviation_bps: 100,
-        policy: Policy::Median,
+fn rejected(status: Status) -> Reading {
+    Reading {
+        status,
+        price: 0,
+        timestamp: 1,
     }
 }
 
@@ -50,208 +43,171 @@ fn normalize_scales_up_down_and_detects_overflow() {
 }
 
 #[test]
+fn classify_without_a_price_ignores_every_other_rule() {
+    assert_eq!(
+        classify(Read::Missing, 14, 1000, 300).status,
+        Status::Missing
+    );
+    assert_eq!(classify(Read::Broken, 14, 1000, 300).status, Status::Failed);
+    assert_eq!(classify(Read::Broken, 14, 1000, 300).timestamp, 0);
+}
+
+#[test]
 fn classify_applies_checks_in_order() {
+    let at = |p, t, d| classify(price(p, t, d), 14, 1000, 300);
+    assert_eq!(at(0, 990, 14).status, Status::NonPositive);
+    assert_eq!(at(-1, 5000, 14).status, Status::NonPositive);
+    assert_eq!(at(10, 1061, 14).status, Status::Future);
+    assert_eq!(at(10, 1060, 14).status, Status::Ok);
+    assert_eq!(at(10, 700, 14).status, Status::Ok);
+    assert_eq!(at(10, 699, 14).status, Status::Stale);
+    assert_eq!(at(10, 1000, 14).status, Status::Ok);
+    assert_eq!(at(5, 990, 18).status, Status::NonPositive);
+    assert_eq!(at(i128::MAX, 990, 0).status, Status::Failed);
+    assert_eq!(at(25_140_000, 990, 8), ok(25_140_000_000_000, 990));
+}
+
+#[test]
+fn classify_keeps_the_timestamp_of_a_rejected_price() {
+    let reading = classify(price(10, 699, 14), 14, 1000, 300);
+    assert_eq!((reading.price, reading.timestamp), (0, 699));
+}
+
+#[test]
+fn classify_does_not_overflow_near_the_end_of_time() {
     assert_eq!(
-        classify(0, 990, 14, 14, 1000, 300),
-        (Status::NonPositive, 0)
+        classify(price(10, u64::MAX, 14), 14, 1000, 300).status,
+        Status::Future
     );
     assert_eq!(
-        classify(-1, 5000, 14, 14, 1000, 300),
-        (Status::NonPositive, 0)
-    );
-    assert_eq!(classify(10, 1061, 14, 14, 1000, 300), (Status::Future, 0));
-    assert_eq!(classify(10, 1060, 14, 14, 1000, 300), (Status::Ok, 10));
-    assert_eq!(classify(10, 700, 14, 14, 1000, 300), (Status::Ok, 10));
-    assert_eq!(classify(10, 699, 14, 14, 1000, 300), (Status::Stale, 0));
-    assert_eq!(classify(10, 1000, 14, 14, 1000, 300), (Status::Ok, 10));
-    assert_eq!(
-        classify(5, 990, 18, 14, 1000, 300),
-        (Status::NonPositive, 0)
-    );
-    assert_eq!(
-        classify(i128::MAX, 990, 0, 14, 1000, 300),
-        (Status::Failed, 0)
-    );
-    assert_eq!(
-        classify(25_140_000, 990, 8, 14, 1000, 300),
-        (Status::Ok, 25_140_000_000_000)
-    );
-    assert_eq!(
-        classify(10, u64::MAX, 14, 14, 1000, 300),
-        (Status::Future, 0)
-    );
-    assert_eq!(
-        classify(10, u64::MAX, 14, 14, u64::MAX, 300),
-        (Status::Ok, 10)
+        classify(price(10, u64::MAX, 14), 14, u64::MAX, 300).status,
+        Status::Ok
     );
 }
 
 #[test]
-fn evaluate_with_no_healthy_readings_is_insufficient_even_for_min_zero() {
-    let env = Env::default();
-    let readings = vec![&env, reading(&env, Status::Stale, 0, 1)];
+fn aggregate_with_nothing_healthy_is_insufficient() {
+    let none = aggregate(Policy::Median, 1, 100, &[rejected(Status::Stale)]).unwrap();
+    assert_eq!(none.outcome, Outcome::Insufficient);
     assert_eq!(
-        evaluate(Policy::Median, 0, 100, &readings),
-        (None, Outcome::Insufficient)
+        (none.healthy, none.consensus, none.spread_bps),
+        (0, None, None)
     );
-    let empty: Vec<SourceReading> = Vec::new(&env);
     assert_eq!(
-        evaluate(Policy::FirstHealthy, 1, 100, &empty),
-        (None, Outcome::Insufficient)
+        aggregate(Policy::Median, 1, 100, &[]).unwrap().outcome,
+        Outcome::Insufficient
+    );
+    assert_eq!(
+        aggregate(Policy::Median, 0, 100, &[rejected(Status::Stale)])
+            .unwrap()
+            .outcome,
+        Outcome::Insufficient
     );
 }
 
 #[test]
-fn evaluate_reports_the_outcome_that_caused_none() {
-    let env = Env::default();
-    let diverged = vec![
-        &env,
-        reading(&env, Status::Ok, 100, 1),
-        reading(&env, Status::Ok, 1000, 1),
-    ];
+fn aggregate_names_the_reason_it_withheld_a_price() {
+    let apart = [ok(100, 1), ok(1000, 1)];
+    let diverged = aggregate(Policy::Median, 2, 100, &apart).unwrap();
+    assert_eq!(diverged.outcome, Outcome::Diverged);
+    assert_eq!(diverged.spread_bps, Some(90_000));
+    let few = aggregate(Policy::Median, 3, 100, &apart).unwrap();
+    assert_eq!(few.outcome, Outcome::Insufficient);
+}
+
+#[test]
+fn aggregate_treats_the_threshold_as_inclusive() {
+    let readings = [ok(100, 1), ok(101, 1)];
     assert_eq!(
-        evaluate(Policy::Median, 2, 100, &diverged),
-        (None, Outcome::Diverged)
+        aggregate(Policy::Median, 2, 100, &readings)
+            .unwrap()
+            .outcome,
+        Outcome::Ok
     );
     assert_eq!(
-        evaluate(Policy::Median, 3, 100, &diverged),
-        (None, Outcome::Insufficient)
+        aggregate(Policy::Median, 2, 99, &readings).unwrap().outcome,
+        Outcome::Diverged
     );
-    let first = evaluate(Policy::FirstHealthy, 1, 100, &diverged).0.unwrap();
+}
+
+#[test]
+fn aggregate_fails_closed_when_the_spread_overflows() {
+    let readings = [ok(10i128.pow(36), 1), ok(2 * 10i128.pow(36), 1)];
+    let result = aggregate(Policy::Median, 2, 10_000, &readings).unwrap();
     assert_eq!(
-        first,
-        PriceData {
+        (result.outcome, result.spread_bps),
+        (Outcome::Diverged, None)
+    );
+}
+
+#[test]
+fn aggregate_uses_the_middle_and_the_oldest_timestamp() {
+    let odd = [ok(130, 9), ok(110, 8), ok(120, 7)];
+    let result = aggregate(Policy::Median, 1, 5000, &odd).unwrap();
+    assert_eq!(
+        result.consensus,
+        Some(Consensus {
+            price: 120,
+            timestamp: 7
+        })
+    );
+    let even = [ok(3, 5), ok(4, 6)];
+    let result = aggregate(Policy::Median, 1, 5000, &even).unwrap();
+    assert_eq!(
+        result.consensus,
+        Some(Consensus {
+            price: 3,
+            timestamp: 5
+        })
+    );
+}
+
+#[test]
+fn aggregate_first_healthy_skips_rejected_readings_and_ignores_spread() {
+    let readings = [rejected(Status::Stale), ok(100, 5), ok(900, 6)];
+    let result = aggregate(Policy::FirstHealthy, 1, 1, &readings).unwrap();
+    assert_eq!(
+        result.consensus,
+        Some(Consensus {
             price: 100,
-            timestamp: 1
-        }
+            timestamp: 5
+        })
+    );
+    assert_eq!((result.healthy, result.spread_bps), (2, None));
+}
+
+#[test]
+fn aggregate_refuses_more_readings_than_a_router_can_hold() {
+    let readings = [ok(1, 1); 6];
+    assert_eq!(
+        aggregate(Policy::Median, 1, 100, &readings),
+        Err(TooManyReadings)
     );
 }
 
-#[test]
-fn validate_config_accepts_a_good_config_and_names_each_rejection() {
-    let env = Env::default();
-    let a = Address::generate(&env);
-    let b = Address::generate(&env);
-    let good = config(vec![&env, source(&env, &a, "XLM"), source(&env, &b, "XLM")]);
-    assert_eq!(validate_config(&good), Ok(()));
-
-    let mut c = good.clone();
-    c.sources = Vec::new(&env);
-    assert_eq!(validate_config(&c), Err(RouterError::InvalidConfig));
-
-    let mut c = good.clone();
-    c.sources = Vec::new(&env);
-    for _ in 0..6 {
-        c.sources
-            .push_back(source(&env, &Address::generate(&env), "XLM"));
-    }
-    assert_eq!(validate_config(&c), Err(RouterError::TooManySources));
-
-    for min in [0, 3] {
-        let mut c = good.clone();
-        c.min_sources = min;
-        assert_eq!(validate_config(&c), Err(RouterError::InvalidConfig));
-    }
-    let mut c = good.clone();
-    c.max_age = 0;
-    assert_eq!(validate_config(&c), Err(RouterError::InvalidConfig));
-    for bps in [0, 10_001] {
-        let mut c = good.clone();
-        c.max_deviation_bps = bps;
-        assert_eq!(validate_config(&c), Err(RouterError::InvalidConfig));
-    }
-    let mut c = good.clone();
-    c.max_deviation_bps = 10_000;
-    assert_eq!(validate_config(&c), Ok(()));
-
-    let dup = config(vec![&env, source(&env, &a, "XLM"), source(&env, &a, "XLM")]);
-    assert_eq!(validate_config(&dup), Err(RouterError::DuplicateSource));
-    let other_key = config(vec![
-        &env,
-        source(&env, &a, "XLM"),
-        source(&env, &a, "USDC"),
-    ]);
-    assert_eq!(validate_config(&other_key), Ok(()));
-}
-
-#[derive(Deserialize)]
-struct VectorSource {
-    decimals: u32,
-    price: Option<String>,
-    timestamp: u64,
-    state: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct Expect {
-    price: String,
-    timestamp: u64,
-}
-
-#[derive(Deserialize)]
-struct Vector {
-    name: String,
-    out_decimals: u32,
-    now: u64,
-    max_age: u64,
-    min_sources: u32,
-    max_deviation_bps: u32,
-    policy: String,
-    sources: StdVec<VectorSource>,
-    expect: Option<Expect>,
-    statuses: StdVec<String>,
-}
-
-fn status_name(s: Status) -> &'static str {
-    match s {
-        Status::Ok => "ok",
-        Status::Stale => "stale",
-        Status::Missing => "missing",
-        Status::NonPositive => "non_positive",
-        Status::Future => "future",
-        Status::Failed => "failed",
-    }
+fn config(sources: usize, min: u32, age: u64, bps: u32) -> Result<(), RouterError> {
+    validate_config(sources, min, age, bps, |_, _| false)
 }
 
 #[test]
-fn every_shared_vector_passes() {
-    let vectors: StdVec<Vector> =
-        serde_json::from_str(include_str!("../../../fixtures/vectors.json")).unwrap();
-    assert!(vectors.len() >= 12);
-    for v in vectors {
-        let env = Env::default();
-        let mut readings = Vec::new(&env);
-        for s in &v.sources {
-            let r = match s.state.as_deref() {
-                Some("missing") => reading(&env, Status::Missing, 0, 0),
-                Some("broken") => reading(&env, Status::Failed, 0, 0),
-                _ => {
-                    let price: i128 = s.price.as_deref().unwrap().parse().unwrap();
-                    let (status, normalised) = classify(
-                        price,
-                        s.timestamp,
-                        s.decimals,
-                        v.out_decimals,
-                        v.now,
-                        v.max_age,
-                    );
-                    reading(&env, status, normalised, s.timestamp)
-                }
-            };
-            readings.push_back(r);
-        }
-        let policy = if v.policy == "median" {
-            Policy::Median
-        } else {
-            Policy::FirstHealthy
-        };
-        let (got, _) = evaluate(policy, v.min_sources, v.max_deviation_bps, &readings);
-        let want = v.expect.as_ref().map(|e| PriceData {
-            price: e.price.parse().unwrap(),
-            timestamp: e.timestamp,
-        });
-        assert_eq!(got, want, "vector {:?}", v.name);
-        let statuses: StdVec<&str> = readings.iter().map(|r| status_name(r.status)).collect();
-        assert_eq!(statuses, v.statuses, "statuses for vector {:?}", v.name);
-    }
+fn validate_config_names_each_rejection() {
+    assert_eq!(config(2, 1, 300, 100), Ok(()));
+    assert_eq!(config(0, 1, 300, 100), Err(RouterError::InvalidConfig));
+    assert_eq!(config(6, 1, 300, 100), Err(RouterError::TooManySources));
+    assert_eq!(config(2, 0, 300, 100), Err(RouterError::InvalidConfig));
+    assert_eq!(config(2, 3, 300, 100), Err(RouterError::InvalidConfig));
+    assert_eq!(config(2, 1, 0, 100), Err(RouterError::InvalidConfig));
+    assert_eq!(config(2, 1, 300, 0), Err(RouterError::InvalidConfig));
+    assert_eq!(config(2, 1, 300, 10_001), Err(RouterError::InvalidConfig));
+    assert_eq!(config(2, 1, 300, 10_000), Ok(()));
+}
+
+#[test]
+fn validate_config_reports_a_duplicate_only_for_a_pair_of_sources() {
+    let same = |i: usize, j: usize| (i, j) == (0, 2);
+    assert_eq!(
+        validate_config(3, 1, 300, 100, same),
+        Err(RouterError::DuplicateSource)
+    );
+    assert_eq!(validate_config(2, 1, 300, 100, same), Ok(()));
 }

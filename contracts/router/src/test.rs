@@ -2,7 +2,6 @@ extern crate std;
 
 use super::*;
 use quorum_testkit::{sym, usd, MockOracle};
-use serde::Deserialize;
 use soroban_sdk::{
     testutils::{Address as _, Events as _, Ledger as _},
     vec, Env, Event,
@@ -656,65 +655,27 @@ fn five_sources_fit_in_the_default_test_budget() {
     assert!(cpu < 100_000_000, "cpu {cpu}");
 }
 
-#[derive(Deserialize)]
-struct VectorSource {
-    decimals: u32,
-    price: Option<String>,
-    timestamp: u64,
-    state: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct Expect {
-    price: String,
-    timestamp: u64,
-}
-
-#[derive(Deserialize)]
-struct Vector {
-    name: String,
-    out_decimals: u32,
-    now: u64,
-    max_age: u64,
-    min_sources: u32,
-    max_deviation_bps: u32,
-    policy: String,
-    sources: StdVec<VectorSource>,
-    expect: Option<Expect>,
-    statuses: StdVec<String>,
-}
-
-fn status_name(s: Status) -> &'static str {
-    match s {
-        Status::Ok => "ok",
-        Status::Stale => "stale",
-        Status::Missing => "missing",
-        Status::NonPositive => "non_positive",
-        Status::Future => "future",
-        Status::Failed => "failed",
-    }
-}
-
 #[test]
 fn every_shared_vector_passes() {
     let vectors: StdVec<Vector> =
         serde_json::from_str(include_str!("../../../fixtures/vectors.json")).unwrap();
     assert!(vectors.len() >= 12);
     for v in vectors {
+        let request = &v.request;
         let env = Env::default();
         env.mock_all_auths();
-        env.ledger().set_timestamp(v.now);
+        env.ledger().set_timestamp(request.now);
         let admin = Address::generate(&env);
-        let router = env.register(Router, (admin, usd(), v.out_decimals, 300u32));
+        let router = env.register(Router, (admin, usd(), request.out_decimals, 300u32));
         let xlm = sym(&env, "XLM");
-        let oracles: StdVec<MockOracle> = v
+        let oracles: StdVec<MockOracle> = request
             .sources
             .iter()
             .map(|s| {
                 let o = MockOracle::custom(&env, s.decimals, 300);
-                if s.state.as_deref() != Some("missing") {
-                    let p: i128 = s.price.as_deref().unwrap_or("1").parse().unwrap();
-                    o.set_raw(&xlm, p, s.timestamp);
+                if s.state != Some(ReadState::Missing) {
+                    let price = s.price.as_deref().map_or(1, |p| p.parse().unwrap());
+                    o.set_raw(&xlm, price, s.timestamp);
                 }
                 o
             })
@@ -727,21 +688,19 @@ fn every_shared_vector_passes() {
                 decimals: 0,
             });
         }
-        let cfg = AssetConfig {
-            sources,
-            min_sources: v.min_sources,
-            max_age: v.max_age,
-            max_deviation_bps: v.max_deviation_bps,
-            policy: if v.policy == "median" {
-                Policy::Median
-            } else {
-                Policy::FirstHealthy
-            },
-        };
         let client = RouterClient::new(&env, &router);
-        client.set_asset(&xlm, &cfg);
-        for (o, s) in oracles.iter().zip(&v.sources) {
-            if s.state.as_deref() == Some("broken") {
+        client.set_asset(
+            &xlm,
+            &AssetConfig {
+                sources,
+                min_sources: request.min_sources,
+                max_age: request.max_age,
+                max_deviation_bps: request.max_deviation_bps,
+                policy: request.policy,
+            },
+        );
+        for (o, s) in oracles.iter().zip(&request.sources) {
+            if s.state == Some(ReadState::Broken) {
                 o.set_broken(true);
             }
         }
@@ -751,10 +710,10 @@ fn every_shared_vector_passes() {
             timestamp: e.timestamp,
         });
         assert_eq!(got, want, "vector {:?}", v.name);
-        let statuses: StdVec<&str> = client
+        let statuses: StdVec<Status> = client
             .sources_status(&xlm)
             .iter()
-            .map(|r| status_name(r.status))
+            .map(|r| r.status)
             .collect();
         assert_eq!(statuses, v.statuses, "statuses for vector {:?}", v.name);
     }
