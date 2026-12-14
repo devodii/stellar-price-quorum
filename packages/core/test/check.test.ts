@@ -1,3 +1,4 @@
+import { Outcome } from '@price-quorum/types';
 import { describe, expect, it } from 'vitest';
 import { assemble, jsonReplacer, type CheckTarget } from '../src/check.js';
 import type { Sep40Reading } from '../src/oracle.js';
@@ -69,7 +70,7 @@ describe('assemble', () => {
       now,
     );
     expect(r.ok).toBe(false);
-    expect(r.reason).toBe('diverged');
+    expect(r.outcome).toBe(Outcome.DIVERGED);
     expect(r.flags).toContain('diverged');
     expect(r.spreadBps).toBe(505n);
   });

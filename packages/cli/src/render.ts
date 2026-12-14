@@ -1,5 +1,5 @@
 import { formatAge, formatPrice, INFORMATIONAL_FLAGS, type CheckResult } from '@price-quorum/core';
-import { FailReason, Status } from '@price-quorum/types';
+import { Outcome, Status } from '@price-quorum/types';
 
 const DISPLAY_DIGITS = 8;
 
@@ -47,14 +47,9 @@ export function renderCheck(result: CheckResult): string {
 }
 
 function describeReason(result: CheckResult): string {
-  switch (result.reason) {
-    case FailReason.INSUFFICIENT:
-      return `${result.healthy} healthy source${result.healthy === 1 ? '' : 's'}, need ${result.minSources}`;
-    case FailReason.DIVERGED:
-      return `healthy sources differ by more than ${result.maxDeviationBps} bps`;
-    case FailReason.OVERFLOW:
-      return 'price spread overflows 128 bit arithmetic';
-    default:
-      return 'unknown';
+  if (result.outcome === Outcome.INSUFFICIENT) {
+    return `${result.healthy} healthy source${result.healthy === 1 ? '' : 's'}, need ${result.minSources}`;
   }
+  if (result.spreadBps === null) return 'price spread overflows 128 bit arithmetic';
+  return `healthy sources differ by more than ${result.maxDeviationBps} bps`;
 }

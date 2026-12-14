@@ -187,9 +187,13 @@ export async function runDemo(g: GlobalOptions): Promise<number> {
         for (const symbol of ASSETS) {
           const record = feed.prices[symbol]?.at(-1);
           if (!record) throw new Error(`snapshot has no ${symbol} price for ${MOCK_FEEDS[i]}`);
-          const scaled = normalize(BigInt(record.price), feed.decimals, mock.decimals);
-          if (scaled === null || scaled <= 0n)
-            throw new Error(`cannot scale ${symbol} to ${mock.decimals} decimals`);
+          const scaledText = normalize({
+            price: record.price,
+            from: feed.decimals,
+            to: mock.decimals,
+          }).price;
+          const scaled = scaledText === null ? 0n : BigInt(scaledText);
+          if (scaled <= 0n) throw new Error(`cannot scale ${symbol} to ${mock.decimals} decimals`);
           mock.prices[symbol] = scaled;
           updates.push(tuple(xlmOrUsdKey(symbol), scaled, now));
         }

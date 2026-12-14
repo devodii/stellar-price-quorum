@@ -17,6 +17,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@price-quorum/types": "workspace:*"
+    "@price-quorum/types": "workspace:*",
+    "zod": "^4.6.7"
   }
 }
