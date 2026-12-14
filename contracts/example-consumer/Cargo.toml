@@ -18,3 +18,7 @@ quorum-sep40 = { workspace = true }
 soroban-sdk = { workspace = true, features = ["testutils"] }
 quorum-testkit = { path = "../../crates/testkit" }
 quorum-router = { path = "../router" }
+
+[[test]]
+name = "consumer_test"
+path = "../../examples/consumer-test.rs"
