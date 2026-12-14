@@ -536,8 +536,29 @@ fn event_topics_are_quorum_diverged_and_quorum_insuff() {
             _ => String::from("?"),
         })
         .collect();
-    assert_eq!(topics, ["quorum", "diverged"]);
+    assert_eq!(topics, [EVENT_NAMESPACE, EVENT_DIVERGED]);
     assert_eq!(body.topics.len(), 3);
+}
+
+#[test]
+fn insufficient_event_topics_match_the_spec_constants() {
+    let rig = Rig::new(1000);
+    let a = rig.oracle(14, 100 * E12, 500);
+    rig.configure(&[&a], 1, 300, 100, Policy::Median);
+    rig.admin_client().report(&rig.xlm());
+    let all = rig.env.events().all();
+    let event = all.filter_by_contract(&rig.router).events()[0].clone();
+    let soroban_sdk::xdr::ContractEventBody::V0(body) = event.body;
+    let topics: StdVec<String> = body
+        .topics
+        .iter()
+        .take(2)
+        .map(|t| match t {
+            soroban_sdk::xdr::ScVal::Symbol(s) => s.to_utf8_string_lossy(),
+            _ => String::from("?"),
+        })
+        .collect();
+    assert_eq!(topics, [EVENT_NAMESPACE, EVENT_INSUFFICIENT]);
 }
 
 #[test]

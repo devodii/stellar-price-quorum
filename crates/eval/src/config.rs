@@ -1,4 +1,4 @@
-use quorum_types::{AssetConfig, RouterError, MAX_SOURCES};
+use quorum_types::{AssetConfig, RouterError, BPS_SCALE, MAX_SOURCES};
 
 pub fn validate_config(config: &AssetConfig) -> Result<(), RouterError> {
     let count = config.sources.len();
@@ -12,7 +12,7 @@ pub fn validate_config(config: &AssetConfig) -> Result<(), RouterError> {
         || config.min_sources > count
         || config.max_age == 0
         || config.max_deviation_bps < 1
-        || config.max_deviation_bps > 10_000
+        || config.max_deviation_bps > BPS_SCALE
     {
         return Err(RouterError::InvalidConfig);
     }

@@ -1,6 +1,6 @@
 #![no_std]
 
-use quorum_eval::{classify, evaluate, normalize, validate_config, Outcome};
+use quorum_eval::{classify, evaluate, normalize, validate_config};
 use quorum_sep40::{PriceFeedClient, PriceFeedTrait};
 use soroban_sdk::{contract, contractevent, contractimpl, contracttype, Address, Env, Vec};
 

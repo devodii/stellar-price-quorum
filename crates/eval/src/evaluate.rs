@@ -1,13 +1,6 @@
 use quorum_sep40::PriceData;
-use quorum_types::{Policy, SourceReading, Status, MAX_SOURCES};
+use quorum_types::{Outcome, Policy, SourceReading, Status, BPS_SCALE, MAX_SOURCES};
 use soroban_sdk::Vec;
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Outcome {
-    Ok,
-    Insufficient,
-    Diverged,
-}
 
 pub fn evaluate(
     policy: Policy,
@@ -44,7 +37,7 @@ pub fn evaluate(
     let (min, max) = (healthy[0], healthy[count - 1]);
     let deviation = max
         .checked_sub(min)
-        .and_then(|spread| spread.checked_mul(10_000))
+        .and_then(|spread| spread.checked_mul(BPS_SCALE as i128))
         .map(|scaled| scaled / min);
     match deviation {
         Some(d) if d <= max_deviation_bps as i128 => {}
