@@ -1,9 +1,11 @@
 import { StrKey } from '@stellar/stellar-sdk';
 import {
+  zContractId,
   zFeedsRegistry,
   zQuorumConfig,
   zSnapshot,
   zSymbolName,
+  type ContractId,
   type FeedsRegistry,
   type QuorumConfig,
   type Snapshot,
@@ -72,6 +74,8 @@ const QuorumConfigSchema = zQuorumConfig.superRefine((config, ctx) => {
   checkSymbols(Object.keys(config.assets), 'assets', ctx);
 });
 
+const zContractIdChecked = zContractId.superRefine((id, ctx) => checkContractIds(id, [], ctx));
+
 const SnapshotSchema = zSnapshot.superRefine((snapshot, ctx) => {
   checkContractIds(snapshot, [], ctx);
 });
@@ -100,4 +104,8 @@ export function parseSnapshot(jsonText: string): Snapshot {
 
 export function validateSnapshot(snapshot: unknown): Snapshot {
   return parseWith(SnapshotSchema, snapshot, 'snapshot');
+}
+
+export function parseContractId(value: string, label: string): ContractId {
+  return parseWith(zContractIdChecked, value, label);
 }

@@ -6,6 +6,7 @@ export * from './errors.js';
 export * from './format.js';
 export * from './friendbot.js';
 export * from './key.js';
+export * from './mock.js';
 export * from './oracle.js';
 export * from './presets.js';
 export * from './registry.js';

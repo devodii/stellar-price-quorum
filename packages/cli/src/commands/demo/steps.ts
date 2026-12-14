@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { Keypair, xdr } from '@stellar/stellar-sdk';
+import type { Keypair } from '@stellar/stellar-sdk';
 import {
   configureRouter,
   createContract,
@@ -18,6 +18,7 @@ import {
   scvAddress,
   scvI128,
   scvU64,
+  scvVec,
   uploadWasm,
   type ResolvedAsset,
   type RpcContext,
@@ -127,9 +128,7 @@ export async function seedMocks(
     const updates = ASSETS.map((symbol) =>
       priceTuple(otherKey(symbol), priceOf(prices, symbol), now),
     );
-    const result = await invoke(env.ctx, env.signer, mock.id, 'set_prices', [
-      xdr.ScVal.scvVec(updates),
-    ]);
+    const result = await invoke(env.ctx, env.signer, mock.id, 'set_prices', [scvVec(updates)]);
     record(env, `${mock.plan.label} seeded`, 'tx', result.hash);
     seeded.push({ ...mock, prices });
   }

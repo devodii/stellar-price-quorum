@@ -16,9 +16,11 @@ export const scvU32 = (n: number) => xdr.ScVal.scvU32(n);
 export const scvU64 = (n: number | bigint) => nativeToScVal(BigInt(n), { type: 'u64' });
 export const scvI128 = (n: bigint | string) => nativeToScVal(BigInt(n), { type: 'i128' });
 export const scvAddress = (address: string) => new Address(address).toScVal();
+export const scvBool = (value: boolean) => xdr.ScVal.scvBool(value);
+export const scvVec = (items: xdr.ScVal[]) => xdr.ScVal.scvVec(items);
 
 export function scvVariant(name: string, payload?: xdr.ScVal): xdr.ScVal {
-  return xdr.ScVal.scvVec(payload ? [symbol(name), payload] : [symbol(name)]);
+  return scvVec(payload ? [symbol(name), payload] : [symbol(name)]);
 }
 
 export function scvStruct(fields: Record<string, xdr.ScVal>): xdr.ScVal {
@@ -56,7 +58,7 @@ function routerSourceToScVal(source: RouterSource): xdr.ScVal {
 
 export function routerConfigToScVal(config: RouterAssetConfig): xdr.ScVal {
   return scvStruct({
-    sources: xdr.ScVal.scvVec(config.sources.map(routerSourceToScVal)),
+    sources: scvVec(config.sources.map(routerSourceToScVal)),
     min_sources: scvU32(config.min_sources),
     max_age: scvU64(config.max_age),
     max_deviation_bps: scvU32(config.max_deviation_bps),
@@ -74,5 +76,5 @@ export function feedConstructorArgs(
 }
 
 export function priceTuple(asset: AssetKey, price: bigint | string, timestamp: number): xdr.ScVal {
-  return xdr.ScVal.scvVec([keyToScVal(asset), scvI128(price), scvU64(timestamp)]);
+  return scvVec([keyToScVal(asset), scvI128(price), scvU64(timestamp)]);
 }
