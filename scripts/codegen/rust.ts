@@ -119,20 +119,24 @@ function gated(feature: string, module: string, imports: string, blocks: string[
   ].join('\n');
 }
 
+const emitsEnum = (s: Schema) =>
+  s['x-soroban'] === 'contracterror' || (isStringEnum(s) && (s['x-rust'] === 'enum' || s['x-soroban'] !== undefined));
+const emitsDto = (s: Schema) => s['x-rust'] === 'serde' && !isStringEnum(s);
+const emitsContractStruct = (s: Schema) => s['x-soroban'] === 'contracttype' && s.type === 'object';
+
+const blocksFor = (keep: (s: Schema) => boolean, emit: (name: string, s: Schema) => string): string[] =>
+  Object.entries(schemas)
+    .filter(([, schema]) => keep(schema))
+    .map(([name, schema]) => emit(name, schema));
+
 export function emitRust(): string {
-  const entries = Object.entries(schemas);
-  const enums = entries
-    .filter(([, s]) => isStringEnum(s) && (s['x-rust'] === 'enum' || s['x-soroban']) || s['x-soroban'] === 'contracterror')
-    .map(([name, s]) => enumBlock(name, s));
-  const dtos = entries.filter(([, s]) => s['x-rust'] === 'serde' && !isStringEnum(s)).map(([n, s]) => serdeStruct(n, s));
-  const contracts = entries
-    .filter(([, s]) => s['x-soroban'] === 'contracttype' && s.type === 'object')
-    .map(([n, s]) => contractStruct(n, s));
   const sections = [
-    Object.entries(constants).map(([n, c]) => constantLine(n, c)).join('\n'),
-    enums.join('\n\n'),
-    gated('serde', 'dto', 'use alloc::{string::String, vec::Vec};', dtos),
-    gated('soroban', 'contract', 'use soroban_sdk::{Address, Vec};', contracts),
+    Object.entries(constants)
+      .map(([name, c]) => constantLine(name, c))
+      .join('\n'),
+    blocksFor(emitsEnum, enumBlock).join('\n\n'),
+    gated('serde', 'dto', 'use alloc::{string::String, vec::Vec};', blocksFor(emitsDto, serdeStruct)),
+    gated('soroban', 'contract', 'use soroban_sdk::{Address, Vec};', blocksFor(emitsContractStruct, contractStruct)),
   ].filter(Boolean);
   return `// ${GENERATED_HEADER}\n\n${sections.join('\n\n')}\n`.replace(/\n{3,}/g, '\n\n');
 }
