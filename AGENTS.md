@@ -17,7 +17,7 @@ pnpm artifacts:verify   # fail if artifacts/ differs from a fresh build
 The rules for changing code:
 
 - Shapes and enums live in `spec/quorum.openapi.yaml`. Never edit `packages/types/src/generated/`, and never retype a spec value as a string literal. CI fails when the generated files drift. The contract types in `crates/types` mirror the `Router*` schemas by hand, and the shared constants exist in `crates/types/src/lib.rs` and `packages/types/src/constants.ts`; a test fails if they differ.
-- The quorum rules (classify, normalise, aggregate, validate) exist twice by necessity: in `contracts/router/src/rules.rs`, which runs on chain, and in `packages/eval`, which `quorum check` and the demo use off chain. Both run `fixtures/vectors.json`. When you change a rule, change both and add a vector.
+- The quorum rules (classify, normalise, aggregate, validate) exist twice by necessity: in `contracts/router/src/rules.rs`, which runs on chain, and in `packages/core/src/rules`, which `quorum check` and the demo use off chain. Both run `fixtures/vectors.json`. When you change a rule, change both and add a vector.
 - After changing any Rust that ends up in `artifacts/`, run `pnpm artifacts` and commit the result. CI runs `pnpm artifacts:verify`.
 - There are no scripts directories or one-off runners. Commands live in `package.json` scripts.
 - Shared test vectors are `fixtures/vectors.json`. Add a vector instead of a one-off test when you change a rule.

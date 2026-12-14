@@ -10,6 +10,7 @@ export * from './mock.js';
 export * from './oracle.js';
 export * from './registry.js';
 export * from './router.js';
+export * from './rules/index.js';
 export * from './rpc.js';
 export * from './schema.js';
 export * from './scval.js';

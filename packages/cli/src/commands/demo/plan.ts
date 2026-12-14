@@ -1,4 +1,4 @@
-import { normalize } from '@price-quorum/eval';
+import { normalize } from '@price-quorum/core';
 import { SnapshotNetwork, type Int128String, type Snapshot } from '@price-quorum/types';
 import { CliError } from '../../errors.js';
 

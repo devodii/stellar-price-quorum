@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Outcome, Policy, zVector } from '@price-quorum/types';
 import { describe, expect, it } from 'vitest';
-import { evaluate, normalize } from '../src/index.js';
+import { evaluate, normalize } from '../src/rules/index.js';
 
 const vectors = zVector
   .array()

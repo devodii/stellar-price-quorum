@@ -1,4 +1,4 @@
-import { evaluate } from '@price-quorum/eval';
+import { evaluate } from './rules/index.js';
 import {
   DEFAULT_DECIMALS,
   DEFAULT_MAX_AGE,

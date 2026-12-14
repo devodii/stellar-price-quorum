@@ -1,5 +1,5 @@
 import type { Keypair, xdr } from '@stellar/stellar-sdk';
-import { normalize } from '@price-quorum/eval';
+import { normalize } from './rules/index.js';
 import {
   DEFAULT_BASE_SYMBOL,
   Network,
