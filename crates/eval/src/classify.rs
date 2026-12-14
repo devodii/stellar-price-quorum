@@ -20,8 +20,8 @@ pub struct Reading {
 }
 
 impl Reading {
-    const fn rejected(status: Status, timestamp: u64) -> Reading {
-        Reading {
+    const fn rejected(status: Status, timestamp: u64) -> Self {
+        Self {
             status,
             price: 0,
             timestamp,

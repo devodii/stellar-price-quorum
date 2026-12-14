@@ -31,7 +31,7 @@ impl Rig {
         }
         env.ledger().set_timestamp(now);
         let admin = Address::generate(&env);
-        let router = env.register(Router, (admin, usd(), 14u32, 300u32));
+        let router = env.register(Router, (admin, usd(), DEFAULT_DECIMALS, DEFAULT_RESOLUTION));
         Rig { env, router }
     }
 

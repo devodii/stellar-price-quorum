@@ -13,7 +13,7 @@ pub fn validate_config(
     if sources > MAX_SOURCES as usize {
         return Err(RouterError::TooManySources);
     }
-    let sensible = (1..=sources as u32).contains(&min_sources)
+    let sensible = (1..=sources).contains(&(min_sources as usize))
         && max_age > 0
         && (1..=BPS_SCALE).contains(&max_deviation_bps);
     if !sensible {

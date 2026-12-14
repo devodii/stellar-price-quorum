@@ -19,8 +19,8 @@ pub struct Aggregate {
 pub struct TooManyReadings;
 
 impl Aggregate {
-    const fn withheld(outcome: Outcome, healthy: u32, spread_bps: Option<i128>) -> Aggregate {
-        Aggregate {
+    const fn withheld(outcome: Outcome, healthy: u32, spread_bps: Option<i128>) -> Self {
+        Self {
             consensus: None,
             outcome,
             healthy,
@@ -53,7 +53,7 @@ pub fn aggregate(
         return Err(TooManyReadings);
     }
     let mut prices = [0i128; MAX_SOURCES as usize];
-    let mut count = 0;
+    let mut healthy = 0u32;
     let mut first = None;
     let mut oldest = u64::MAX;
     for reading in readings.iter().filter(|r| r.status == Status::Ok) {
@@ -61,12 +61,11 @@ pub fn aggregate(
             price: reading.price,
             timestamp: reading.timestamp,
         });
-        prices[count] = reading.price;
-        count += 1;
+        prices[healthy as usize] = reading.price;
+        healthy += 1;
         oldest = oldest.min(reading.timestamp);
     }
-    let healthy = count as u32;
-    if count == 0 || healthy < min_sources {
+    if healthy == 0 || healthy < min_sources {
         return Ok(Aggregate::withheld(Outcome::Insufficient, healthy, None));
     }
     if policy == Policy::FirstHealthy {
@@ -77,9 +76,9 @@ pub fn aggregate(
             spread_bps: None,
         });
     }
-    let sorted = &mut prices[..count];
+    let sorted = &mut prices[..healthy as usize];
     sorted.sort_unstable();
-    let spread = spread_bps(sorted[0], sorted[count - 1]);
+    let spread = spread_bps(sorted[0], sorted[sorted.len() - 1]);
     if spread.is_none_or(|s| s > i128::from(max_deviation_bps)) {
         return Ok(Aggregate::withheld(Outcome::Diverged, healthy, spread));
     }

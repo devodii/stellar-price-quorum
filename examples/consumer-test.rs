@@ -1,5 +1,7 @@
 use quorum_example_consumer::{Consumer, ConsumerClient, Error};
-use quorum_router::{AssetConfig, Policy, Router, RouterClient, Source};
+use quorum_router::{
+    AssetConfig, Policy, Router, RouterClient, Source, DEFAULT_DECIMALS, DEFAULT_RESOLUTION,
+};
 use quorum_testkit::{advance_time, sym, usd, MockOracle, Snapshot};
 use soroban_sdk::{testutils::Address as _, Address, Env, Vec};
 
@@ -24,7 +26,15 @@ fn world() -> World {
     let custom = MockOracle::custom(&env, 18, 60);
     custom.set_price(&sym(&env, "XLM"), "0.1198");
 
-    let router = env.register(Router, (Address::generate(&env), usd(), 14u32, 300u32));
+    let router = env.register(
+        Router,
+        (
+            Address::generate(&env),
+            usd(),
+            DEFAULT_DECIMALS,
+            DEFAULT_RESOLUTION,
+        ),
+    );
     let mut sources = Vec::new(&env);
     for oracle in [&reflector, &redstone, &custom] {
         sources.push_back(Source {

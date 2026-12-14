@@ -10,6 +10,7 @@ use soroban_sdk::{
 
 pub use decimal::{rescale, scale, try_scale, ScaleError};
 pub use quorum_sep40::{Asset, PriceData};
+use quorum_types::{BPS_SCALE, DEFAULT_BASE_SYMBOL};
 pub use snapshot::{Snapshot, SnapshotOracle, SnapshotRecord};
 
 const PRESETS: &str = include_str!("../presets.json");
@@ -38,7 +39,7 @@ pub struct MockOracle {
 }
 
 pub fn usd() -> Asset {
-    Asset::Other(Symbol::new(&Env::default(), "USD"))
+    Asset::Other(Symbol::new(&Env::default(), DEFAULT_BASE_SYMBOL))
 }
 
 pub fn sym(env: &Env, s: &str) -> Asset {
@@ -100,7 +101,7 @@ impl MockOracle {
             OracleConfig {
                 decimals,
                 resolution,
-                base: sym(env, "USD"),
+                base: sym(env, DEFAULT_BASE_SYMBOL),
             },
         )
     }
@@ -185,12 +186,12 @@ impl MockOracle {
         let newest = self
             .newest(asset)
             .unwrap_or_else(|| panic!("cannot skew an asset with no price"));
-        let factor = 10_000i128 + bps as i128;
+        let factor = i128::from(BPS_SCALE) + i128::from(bps);
         let skewed = newest
             .price
             .checked_mul(factor)
             .expect("skewed price overflows")
-            / 10_000;
+            / i128::from(BPS_SCALE);
         self.append(asset, skewed, newest.timestamp);
     }
 

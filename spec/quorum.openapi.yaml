@@ -49,6 +49,18 @@ x-quorum-constants:
     value: USD
     type: str
     description: Base asset symbol when quorum.yaml does not set base.
+  TTL_THRESHOLD:
+    value: 120960
+    type: u32
+    description: Ledgers (about 7 days) below which a contract bumps its storage lifetime.
+  TTL_EXTEND_TO:
+    value: 518400
+    type: u32
+    description: Ledgers (about 30 days) a storage lifetime is extended to when it is bumped.
+  MOCK_MAX_RECORDS:
+    value: 32
+    type: u32
+    description: Most price records the mock oracle keeps for one asset.
   EVENT_NAMESPACE:
     value: quorum
     type: str

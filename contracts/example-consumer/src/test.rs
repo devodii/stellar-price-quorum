@@ -1,5 +1,7 @@
 use super::*;
-use quorum_router::{AssetConfig, Policy, Router, RouterClient, Source};
+use quorum_router::{
+    AssetConfig, Policy, Router, RouterClient, Source, DEFAULT_DECIMALS, DEFAULT_RESOLUTION,
+};
 use quorum_testkit::{sym, usd, MockOracle};
 use soroban_sdk::{testutils::Address as _, testutils::Ledger as _, Env};
 
@@ -20,7 +22,7 @@ fn consumer(env: &Env, oracle: &Address) -> ConsumerClient<'static> {
 
 fn router(env: &Env, oracles: &[&MockOracle], min_sources: u32) -> Address {
     let admin = Address::generate(env);
-    let id = env.register(Router, (admin, usd(), 14u32, 300u32));
+    let id = env.register(Router, (admin, usd(), DEFAULT_DECIMALS, DEFAULT_RESOLUTION));
     let mut sources = soroban_sdk::Vec::new(env);
     for o in oracles {
         sources.push_back(Source {

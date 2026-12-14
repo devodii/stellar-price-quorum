@@ -1,6 +1,7 @@
 extern crate std;
 
 use super::*;
+use quorum_types::{DEFAULT_BASE_SYMBOL, DEFAULT_DECIMALS, DEFAULT_RESOLUTION};
 use soroban_sdk::{
     testutils::{
         storage::{Instance as _, Persistent as _},
@@ -18,8 +19,11 @@ fn setup() -> Ctx {
     let env = Env::default();
     env.mock_all_auths();
     let admin = Address::generate(&env);
-    let base = Asset::Other(Symbol::new(&env, "USD"));
-    let id = env.register(MockOracle, (admin.clone(), base, 14u32, 300u32));
+    let base = Asset::Other(Symbol::new(&env, DEFAULT_BASE_SYMBOL));
+    let id = env.register(
+        MockOracle,
+        (admin.clone(), base, DEFAULT_DECIMALS, DEFAULT_RESOLUTION),
+    );
     Ctx { env, id }
 }
 
@@ -194,9 +198,9 @@ fn history_is_capped_and_drops_the_oldest() {
         o.set_price(&xlm, &(i as i128), &i);
     }
     let all = o.prices(&xlm, &100).unwrap();
-    assert_eq!(all.len(), MAX_RECORDS);
+    assert_eq!(all.len(), MOCK_MAX_RECORDS);
     assert_eq!(all.get(0).unwrap().price, 40);
-    assert_eq!(all.get(MAX_RECORDS - 1).unwrap().price, 9);
+    assert_eq!(all.get(MOCK_MAX_RECORDS - 1).unwrap().price, 9);
     assert_eq!(o.price(&xlm, &8), None);
 }
 
@@ -233,7 +237,12 @@ fn admin_functions_require_the_admin_signature() {
     let env = Env::default();
     let id = env.register(
         MockOracle,
-        (Address::generate(&env), sym(&env, "USD"), 14u32, 300u32),
+        (
+            Address::generate(&env),
+            sym(&env, "USD"),
+            DEFAULT_DECIMALS,
+            DEFAULT_RESOLUTION,
+        ),
     );
     let o2 = MockOracleClient::new(&env, &id);
     let xlm = sym(&env, "XLM");

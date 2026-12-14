@@ -22,6 +22,12 @@ export const DEFAULT_DECIMALS = 14;
 export const DEFAULT_RESOLUTION = 300;
 /** Base asset symbol when quorum.yaml does not set base. */
 export const DEFAULT_BASE_SYMBOL = "USD";
+/** Ledgers (about 7 days) below which a contract bumps its storage lifetime. */
+export const TTL_THRESHOLD = 120960;
+/** Ledgers (about 30 days) a storage lifetime is extended to when it is bumped. */
+export const TTL_EXTEND_TO = 518400;
+/** Most price records the mock oracle keeps for one asset. */
+export const MOCK_MAX_RECORDS = 32;
 /** First topic of every event the router emits. */
 export const EVENT_NAMESPACE = "quorum";
 /** Second topic of the event emitted when healthy sources disagree. */

@@ -1371,6 +1371,7 @@ name = "quorum-mock-oracle"
 version = "0.1.0"
 dependencies = [
  "quorum-sep40",
+ "quorum-types",
  "soroban-sdk",
 ]
 
@@ -1400,6 +1401,7 @@ version = "0.1.0"
 dependencies = [
  "quorum-mock-oracle",
  "quorum-sep40",
+ "quorum-types",
  "serde",
  "serde_json",
  "soroban-sdk",

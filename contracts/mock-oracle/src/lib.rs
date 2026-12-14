@@ -1,14 +1,10 @@
 #![no_std]
 
 use quorum_sep40::{Asset, PriceData, PriceFeedTrait};
+use quorum_types::{MOCK_MAX_RECORDS, TTL_EXTEND_TO, TTL_THRESHOLD};
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, panic_with_error, Address, Env, Vec,
 };
-
-pub const MAX_RECORDS: u32 = 32;
-
-const TTL_THRESHOLD: u32 = 17_280 * 7;
-const TTL_EXTEND_TO: u32 = 17_280 * 30;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
@@ -80,7 +76,7 @@ fn track_asset(env: &Env, asset: &Asset) {
 fn append(env: &Env, asset: &Asset, price: i128, timestamp: u64) {
     let mut records = load_records(env, asset);
     records.push_back(PriceData { price, timestamp });
-    while records.len() > MAX_RECORDS {
+    while records.len() > MOCK_MAX_RECORDS {
         records.pop_front();
     }
     save_records(env, asset, &records);

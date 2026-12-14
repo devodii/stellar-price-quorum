@@ -9,9 +9,6 @@ use soroban_sdk::{contract, contractevent, contractimpl, contracttype, Address, 
 
 pub use quorum_types::*;
 
-const TTL_THRESHOLD: u32 = 17_280 * 7;
-const TTL_EXTEND_TO: u32 = 17_280 * 30;
-
 #[contracttype]
 #[derive(Clone)]
 enum Key {
