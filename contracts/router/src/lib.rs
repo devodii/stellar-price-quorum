@@ -1,15 +1,10 @@
 #![no_std]
 
-mod eval;
-mod types;
-
-use eval::{evaluate, normalize, Outcome};
-use quorum_sep40::{Asset, PriceData, PriceFeedClient, PriceFeedTrait};
+use quorum_eval::{classify, evaluate, normalize, validate_config, Outcome};
+use quorum_sep40::{PriceFeedClient, PriceFeedTrait};
 use soroban_sdk::{contract, contractevent, contractimpl, contracttype, Address, Env, Vec};
-pub use types::{AssetConfig, Policy, RouterError, Source, SourceReading, Status};
 
-pub const MAX_SOURCES: u32 = 5;
-pub const FUTURE_TOLERANCE: u64 = 60;
+pub use quorum_types::*;
 
 const TTL_THRESHOLD: u32 = 17_280 * 7;
 const TTL_EXTEND_TO: u32 = 17_280 * 30;
@@ -94,20 +89,15 @@ fn read_source(
         Ok(Ok(None)) => return reading(Status::Missing, 0, 0),
         _ => return reading(Status::Failed, 0, 0),
     };
-    if data.price <= 0 {
-        return reading(Status::NonPositive, 0, data.timestamp);
-    }
-    if data.timestamp > now.saturating_add(FUTURE_TOLERANCE) {
-        return reading(Status::Future, 0, data.timestamp);
-    }
-    if now > data.timestamp && now - data.timestamp > cfg.max_age {
-        return reading(Status::Stale, 0, data.timestamp);
-    }
-    match normalize(data.price, src.decimals, out_decimals) {
-        None => reading(Status::Failed, 0, data.timestamp),
-        Some(p) if p <= 0 => reading(Status::NonPositive, 0, data.timestamp),
-        Some(p) => reading(Status::Ok, p, data.timestamp),
-    }
+    let (status, price) = classify(
+        data.price,
+        data.timestamp,
+        src.decimals,
+        out_decimals,
+        now,
+        cfg.max_age,
+    );
+    reading(status, price, data.timestamp)
 }
 
 fn read_all(env: &Env, cfg: &AssetConfig) -> Vec<SourceReading> {
@@ -123,7 +113,12 @@ fn read_all(env: &Env, cfg: &AssetConfig) -> Vec<SourceReading> {
 fn resolve(env: &Env, asset: &Asset, emit: bool) -> Option<PriceData> {
     let cfg = load_config(env, asset)?;
     let readings = read_all(env, &cfg);
-    let (result, outcome) = evaluate(&cfg, &readings);
+    let (result, outcome) = evaluate(
+        cfg.policy,
+        cfg.min_sources,
+        cfg.max_deviation_bps,
+        &readings,
+    );
     if emit {
         match outcome {
             Outcome::Insufficient => Insufficient {
@@ -175,30 +170,7 @@ impl Router {
 
     pub fn set_asset(env: Env, asset: Asset, config: AssetConfig) -> Result<(), RouterError> {
         admin(&env).require_auth();
-        let count = config.sources.len();
-        if count == 0 {
-            return Err(RouterError::InvalidConfig);
-        }
-        if count > MAX_SOURCES {
-            return Err(RouterError::TooManySources);
-        }
-        if config.min_sources < 1
-            || config.min_sources > count
-            || config.max_age == 0
-            || config.max_deviation_bps < 1
-            || config.max_deviation_bps > 10_000
-        {
-            return Err(RouterError::InvalidConfig);
-        }
-        for i in 0..count {
-            let a = config.sources.get(i).unwrap();
-            for j in (i + 1)..count {
-                let b = config.sources.get(j).unwrap();
-                if a.oracle == b.oracle && a.asset == b.asset {
-                    return Err(RouterError::DuplicateSource);
-                }
-            }
-        }
+        validate_config(&config)?;
         let base: Asset = env.storage().instance().get(&Key::Base).unwrap();
         let mut sources = Vec::new(&env);
         for src in config.sources.iter() {
@@ -252,7 +224,12 @@ impl Router {
     pub fn report(env: Env, asset: Asset) -> Result<Vec<SourceReading>, RouterError> {
         let cfg = load_config(&env, &asset).ok_or(RouterError::AssetNotConfigured)?;
         let readings = read_all(&env, &cfg);
-        let (_, outcome) = evaluate(&cfg, &readings);
+        let (_, outcome) = evaluate(
+            cfg.policy,
+            cfg.min_sources,
+            cfg.max_deviation_bps,
+            &readings,
+        );
         match outcome {
             Outcome::Insufficient => Insufficient {
                 asset: asset.clone(),

@@ -13,6 +13,8 @@ doctest = false
 [dependencies]
 soroban-sdk = { workspace = true }
 quorum-sep40 = { workspace = true }
+quorum-types = { workspace = true }
+quorum-eval = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }

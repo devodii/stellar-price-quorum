@@ -1,0 +1,15 @@
+[package]
+name = "quorum-types"
+description = "Soroban types generated from the Price Quorum OpenAPI spec"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+quorum-sep40 = { workspace = true }
