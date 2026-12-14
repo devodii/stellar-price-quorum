@@ -1,4 +1,4 @@
-import type { FailReason, Policy } from '@price-quorum/types';
+import { BPS_SCALE, Outcome, Policy, Status, type FailReason } from '@price-quorum/types';
 import { classifyRaw, type RawReading, type Reading } from './classify.js';
 import { fitsI128 } from './normalize.js';
 
@@ -6,8 +6,6 @@ export interface Consensus {
   price: bigint;
   timestamp: bigint;
 }
-
-export type Outcome = 'ok' | 'insufficient' | 'diverged';
 
 export interface Evaluation {
   consensus: Consensus | null;
@@ -35,7 +33,7 @@ export function deviationBps(prices: bigint[]): bigint | null {
     if (p > max) max = p;
   }
   if (min <= 0n) throw new Error('deviation requires positive prices');
-  const scaled = (max - min) * 10000n;
+  const scaled = (max - min) * BigInt(BPS_SCALE);
   return fitsI128(scaled) ? scaled / min : null;
 }
 
@@ -45,16 +43,16 @@ export function evaluateReadings(
   maxDeviationBps: bigint,
   readings: Reading[],
 ): Evaluation {
-  const healthy = readings.filter((r) => r.status === 'ok');
+  const healthy = readings.filter((r) => r.status === Status.OK);
   const count = healthy.length;
   if (count === 0 || count < minSources) {
-    return { consensus: null, outcome: 'insufficient', healthy: count, spreadBps: null };
+    return { consensus: null, outcome: Outcome.INSUFFICIENT, healthy: count, spreadBps: null };
   }
   const first = healthy[0]!;
-  if (policy === 'first_healthy') {
+  if (policy === Policy.FIRST_HEALTHY) {
     return {
       consensus: { price: first.price, timestamp: first.timestamp },
-      outcome: 'ok',
+      outcome: Outcome.OK,
       healthy: count,
       spreadBps: null,
     };
@@ -62,7 +60,7 @@ export function evaluateReadings(
   const prices = healthy.map((r) => r.price);
   const spread = deviationBps(prices);
   if (spread === null || spread > maxDeviationBps) {
-    return { consensus: null, outcome: 'diverged', healthy: count, spreadBps: spread };
+    return { consensus: null, outcome: Outcome.DIVERGED, healthy: count, spreadBps: spread };
   }
   const oldest = healthy.reduce(
     (acc, r) => (r.timestamp < acc ? r.timestamp : acc),
@@ -70,7 +68,7 @@ export function evaluateReadings(
   );
   return {
     consensus: { price: median(prices), timestamp: oldest },
-    outcome: 'ok',
+    outcome: Outcome.OK,
     healthy: count,
     spreadBps: spread,
   };
@@ -97,6 +95,6 @@ export function evaluate(config: EvalConfig, raws: RawReading[], now: bigint): E
     config.maxDeviationBps,
     readings,
   );
-  const reason: FailReason | null = evaluation.outcome === 'ok' ? null : evaluation.outcome;
+  const reason: FailReason | null = evaluation.outcome === Outcome.OK ? null : evaluation.outcome;
   return { ...evaluation, readings, reason };
 }

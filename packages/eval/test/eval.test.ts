@@ -1,8 +1,7 @@
-import type { AssetKey, RouterAssetConfig } from '@price-quorum/types';
+import { RouterError, type AssetKey, type RouterAssetConfig } from '@price-quorum/types';
 import { describe, expect, it } from 'vitest';
 import {
   I128_MAX,
-  ROUTER_ERROR,
   classify,
   deviationBps,
   evaluate,
@@ -192,18 +191,18 @@ describe('validateConfig', () => {
     expect(validateConfig({ ...good, max_deviation_bps: 10_000 })).toBeNull();
   });
   it('names each rejection', () => {
-    expect(validateConfig({ ...good, sources: [] })).toBe(ROUTER_ERROR.InvalidConfig);
+    expect(validateConfig({ ...good, sources: [] })).toBe(RouterError.INVALID_CONFIG);
     const six = Array.from({ length: 6 }, (_, i) => src(`C${i}`, 'XLM'));
-    expect(validateConfig({ ...good, sources: six })).toBe(ROUTER_ERROR.TooManySources);
+    expect(validateConfig({ ...good, sources: six })).toBe(RouterError.TOO_MANY_SOURCES);
     for (const min of [0, 3]) {
-      expect(validateConfig({ ...good, min_sources: min })).toBe(ROUTER_ERROR.InvalidConfig);
+      expect(validateConfig({ ...good, min_sources: min })).toBe(RouterError.INVALID_CONFIG);
     }
-    expect(validateConfig({ ...good, max_age: 0 })).toBe(ROUTER_ERROR.InvalidConfig);
+    expect(validateConfig({ ...good, max_age: 0 })).toBe(RouterError.INVALID_CONFIG);
     for (const bps of [0, 10_001]) {
-      expect(validateConfig({ ...good, max_deviation_bps: bps })).toBe(ROUTER_ERROR.InvalidConfig);
+      expect(validateConfig({ ...good, max_deviation_bps: bps })).toBe(RouterError.INVALID_CONFIG);
     }
     expect(validateConfig({ ...good, sources: [src(a, 'XLM'), src(a, 'XLM')] })).toBe(
-      ROUTER_ERROR.DuplicateSource,
+      RouterError.DUPLICATE_SOURCE,
     );
     expect(validateConfig({ ...good, sources: [src(a, 'XLM'), src(a, 'USDC')] })).toBeNull();
   });

@@ -1,18 +1,10 @@
 import {
+  BPS_SCALE,
   MAX_SOURCES,
+  RouterError,
   type AssetKey,
   type RouterAssetConfig,
-  type RouterError,
 } from '@price-quorum/types';
-
-export const ROUTER_ERROR = {
-  InvalidConfig: 1,
-  TooManySources: 2,
-  DuplicateSource: 3,
-  BaseMismatch: 4,
-  SourceUnreachable: 5,
-  AssetNotConfigured: 6,
-} as const satisfies Record<string, RouterError>;
 
 export function sameAssetKey(a: AssetKey, b: AssetKey): boolean {
   if ('other' in a && 'other' in b) return a.other === b.other;
@@ -26,23 +18,23 @@ export function sameAssetKey(a: AssetKey, b: AssetKey): boolean {
 
 export function validateConfig(config: RouterAssetConfig): RouterError | null {
   const count = config.sources.length;
-  if (count === 0) return ROUTER_ERROR.InvalidConfig;
-  if (count > MAX_SOURCES) return ROUTER_ERROR.TooManySources;
+  if (count === 0) return RouterError.INVALID_CONFIG;
+  if (count > MAX_SOURCES) return RouterError.TOO_MANY_SOURCES;
   if (
     config.min_sources < 1 ||
     config.min_sources > count ||
     config.max_age === 0 ||
     config.max_deviation_bps < 1 ||
-    config.max_deviation_bps > 10_000
+    config.max_deviation_bps > BPS_SCALE
   ) {
-    return ROUTER_ERROR.InvalidConfig;
+    return RouterError.INVALID_CONFIG;
   }
   for (let i = 0; i < count; i++) {
     for (let j = i + 1; j < count; j++) {
       const a = config.sources[i]!;
       const b = config.sources[j]!;
       if (a.oracle === b.oracle && sameAssetKey(a.asset, b.asset)) {
-        return ROUTER_ERROR.DuplicateSource;
+        return RouterError.DUPLICATE_SOURCE;
       }
     }
   }
