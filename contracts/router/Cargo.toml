@@ -1,0 +1,22 @@
+[package]
+name = "quorum-router"
+description = "SEP-40 router that reads several oracles and returns a cross-checked median"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+quorum-sep40 = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+quorum-testkit = { path = "../../crates/testkit" }
+quorum-mock-oracle = { path = "../mock-oracle" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

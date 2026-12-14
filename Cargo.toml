@@ -3,6 +3,7 @@ resolver = "2"
 members = [
   "crates/sep40",
   "crates/testkit",
+  "contracts/router",
   "contracts/mock-oracle",
 ]
 
