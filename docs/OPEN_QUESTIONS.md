@@ -1,0 +1,32 @@
+# Open questions and verification log
+
+Entries below were verified on 2026-12-14 by calling the live contracts through read-only simulation, unless a source URL says otherwise.
+
+## Registry and oracle facts (TypeScript side)
+
+- Networks: testnet and mainnet both run protocol 30 (`getVersionInfo` on `https://soroban-testnet.stellar.org`, Horizon root on both networks).
+- Oracle list source: https://developers.stellar.org/docs/data/oracles/oracle-providers. Every contract id in `registry/feeds.yaml` comes from that page and was then called live.
+- Reflector, all three public contracts on both networks: `decimals() = 14`, `resolution() = 300`. CEX and FX contracts have base `Other("USD")`. The DEX contract has a Stellar contract base, the USDC token contract (`CCW67TSZ...` on mainnet, `CA2E53VH...` on testnet), so it cannot be mixed with USD based oracles in one router: the router rejects it with `BaseMismatch`. `quorum check` therefore only compares oracles with the same base.
+- RedStone SEP-40 contract exists on mainnet only: `decimals() = 8`, `resolution() = 43200` (12 hours), base `Other("USD")`, keys are `Asset::Stellar(<token contract>)`. The documented testnet addresses are a multi-feed adapter and per-asset feeds, not SEP-40 contracts (`base`, `assets` and `resolution` all trap), so `redstone` has no testnet contract in the registry.
+- RedStone BTC and ETH are dedicated per-asset feeds with their own interface (`read_price_and_timestamp`, millisecond timestamps, no `lastprice`), so they are not SEP-40 and are left out of the registry.
+- Reflector DEX on testnet lists nine asset contracts that are not deployed token contracts (`symbol()` traps), and none of the five v1 assets resolve there, so no v1 key is registered for `reflector-dex` on testnet.
+- `reflector-fx` serves fiat symbols (EUR, GBP, ...), none of the five v1 assets. It stays in the registry as an oracle with no v1 keys.
+- Reflector `prices(asset, N)` returns newest first and returns `N + 1` records for `N >= 1` (checked for N = 1, 2, 3, 5, 10). `prices(asset, 0)` returns `None`. `price(asset, t)` returns the newest record with timestamp `<= t`. `snapshot` therefore slices the newest `N` and stores them oldest first.
+- Registry keys are only listed where `lastprice` returned a value on that network. Reflector CEX serves XLM, USDC, BTC, ETH and EURC by symbol. Reflector DEX (mainnet) serves XLM, USDC and EURC by token contract. RedStone (mainnet) serves XLM, USDC and EURC by token contract.
+- A live test (`QUORUM_LIVE=1 pnpm --filter @price-quorum/core test`) re-checks every registry entry against the contracts.
+
+## RPC
+
+- Simulation from a source account that does not exist works on both networks, so no `QUORUM_SOURCE_ACCOUNT` is needed. A random key is generated per process unless `QUORUM_SOURCE_ACCOUNT` is set.
+- Mainnet default RPC is `https://mainnet.sorobanrpc.com`, listed on https://developers.stellar.org/docs/data/apis/rpc/providers. `https://soroban-rpc.mainnet.stellar.gateway.fm` also answered healthy. `QUORUM_RPC_URL` overrides.
+- Ages in `check` use the latest ledger close time from `getHealth`, falling back to the local clock.
+
+## Decisions and assumptions
+
+- ASSUMPTION: Node 22.13 or newer. `@stellar/stellar-sdk` 17 requires Node 22.12 and pnpm 11 requires 22.13. SDK 15 runs on Node 20 but predates protocol 30. The plan said Node 20+; CI runs Node 22.
+- ASSUMPTION: default `max_age` of 600 seconds applies to every source in `quorum check`. RedStone updates on deviation or a 12 hour heartbeat, so it can legitimately look stale at 600 seconds (EURC was 6 hours old). Set a larger `max_age` per asset in `quorum.yaml` when RedStone is a source.
+- Spread overflow in the median policy is reported as `diverged`, matching the contract (`evaluate` in `crates/eval`). The generated `FailReason` still lists `overflow`, which no code path emits.
+- `normalize` returns `None` when `10^|from - to|` does not fit in `i128`, in both directions, matching `crates/eval`.
+- `min_sources` defaults to `min(2, number of sources)` when omitted from `quorum.yaml`.
+- Snapshot ids: `reflector-cex` is stored as `reflector`; other oracles keep their registry id. Only USD based oracles are captured.
+- Snapshot records are stored oldest first so loading them in order leaves the newest record last.
