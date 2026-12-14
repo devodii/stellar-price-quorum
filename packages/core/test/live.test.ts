@@ -1,14 +1,15 @@
+import { Network } from '@price-quorum/types';
 import { describe, expect, it } from 'vitest';
 import { check, defaultTarget } from '../src/check.js';
+import { keyLabel, resolveKey } from '../src/key.js';
 import { readMeta, readSep40 } from '../src/oracle.js';
-import { loadRegistry, oracleBase, keyLabel } from '../src/registry.js';
+import { loadRegistry, oracleBase } from '../src/registry.js';
 import { getServer } from '../src/rpc.js';
 import { capture } from '../src/snapshot.js';
-import type { Network } from '../src/schema.js';
 
 const live = process.env['QUORUM_LIVE'] === '1';
 const registry = loadRegistry();
-const networks: Network[] = ['mainnet', 'testnet'];
+const networks = Object.values(Network);
 
 describe.skipIf(!live)('registry matches live contracts', () => {
   for (const network of networks) {
@@ -16,52 +17,43 @@ describe.skipIf(!live)('registry matches live contracts', () => {
       const address = oracle.contracts[network];
       if (!address) continue;
       it(`${id} on ${network} reports the registered decimals, resolution and base`, async () => {
-        const ctx = getServer(network);
-        const meta = await readMeta(ctx, address);
+        const meta = await readMeta(getServer(network), address);
         expect(meta.decimals).toBe(oracle.decimals);
         expect(meta.resolution).toBe(oracle.resolution);
-        const base = oracleBase(oracle, network)!;
-        expect(meta.base).toEqual(base);
+        expect(meta.base).toEqual(oracleBase(oracle, network));
       });
     }
   }
 
   for (const network of networks) {
     for (const [symbol, asset] of Object.entries(registry.assets)) {
-      for (const [oracleId, key] of Object.entries(asset.keys)) {
-        const address = registry.oracles[oracleId]!.contracts[network];
-        const resolved =
-          'other' in key
-            ? { kind: 'other' as const, symbol: key.other }
-            : typeof key.stellar === 'string'
-              ? { kind: 'stellar' as const, address: key.stellar }
-              : key.stellar[network]
-                ? { kind: 'stellar' as const, address: key.stellar[network]! }
-                : null;
-        if (!address || !resolved) continue;
-        it(`${oracleId} serves ${symbol} on ${network} (${keyLabel(resolved)})`, async () => {
-          const reading = await readSep40(getServer(network), address, resolved);
-          expect(reading.error).toBeUndefined();
-          expect(reading.price).not.toBeNull();
-          expect(reading.price! > 0n).toBe(true);
+      for (const [oracleId, assetKey] of Object.entries(asset.keys)) {
+        const address = registry.oracles[oracleId]?.contracts[network];
+        const key = resolveKey(assetKey, network);
+        if (!address || !key) continue;
+        it(`${oracleId} serves ${symbol} on ${network} (${keyLabel(key)})`, async () => {
+          const reading = await readSep40(getServer(network), address, key);
+          expect(reading.errors).toEqual([]);
+          expect(BigInt(reading.last?.price ?? '0') > 0n).toBe(true);
         });
       }
     }
   }
 
   it('check reaches consensus for XLM on mainnet from two oracles', async () => {
-    const ctx = getServer('mainnet');
-    const result = await check(defaultTarget(registry, 'XLM', 'mainnet'), ctx);
+    const result = await check(
+      defaultTarget(registry, 'XLM', Network.MAINNET),
+      getServer(Network.MAINNET),
+    );
     expect(result.readings).toHaveLength(2);
-    expect(result.readings.every((r) => r.rawPrice !== null)).toBe(true);
-    expect(result.spreadBps).not.toBeNull();
-    expect(result.spreadBps! < 100n).toBe(true);
+    expect(result.consensus).not.toBeNull();
+    expect(BigInt(result.spread_bps ?? '10000') < 100n).toBe(true);
   });
 
   it('capture returns reflector and redstone for XLM on mainnet', async () => {
-    const snap = await capture(getServer('mainnet'), registry, ['XLM']);
-    expect(Object.keys(snap.oracles).sort()).toEqual(['redstone', 'reflector']);
-    expect(snap.oracles['reflector']!.decimals).toBe(14);
-    expect(snap.oracles['redstone']!.decimals).toBe(8);
+    const snapshot = await capture(getServer(Network.MAINNET), registry, ['XLM']);
+    expect(Object.keys(snapshot.oracles).sort()).toEqual(['redstone', 'reflector']);
+    expect(snapshot.oracles['reflector']?.decimals).toBe(14);
+    expect(snapshot.oracles['redstone']?.decimals).toBe(8);
   });
 });

@@ -1,12 +1,3 @@
-import {
-  ConfigError,
-  keyLabel,
-  oraclesFor,
-  usdBase,
-  type ResolvedAsset,
-  type ResolvedKey,
-  type ResolvedSource,
-} from './registry.js';
 import { evaluate } from '@price-quorum/eval';
 import {
   DEFAULT_DECIMALS,
@@ -14,19 +5,24 @@ import {
   DEFAULT_MAX_DEVIATION_BPS,
   DEFAULT_MIN_SOURCES,
   DEFAULT_POLICY,
-  Flag,
   FLAG_INFORMATIONAL,
+  Flag,
   Outcome,
   ReadState,
   Status,
-  type Policy,
+  type EvaluateResponse,
+  type FeedsRegistry,
+  type Int128String,
+  type Network,
   type RawReading,
+  type Reading,
 } from '@price-quorum/types';
+import { zip3 } from './collections.js';
+import type { AssetRules, ResolvedAsset } from './config.js';
+import { ConfigError } from './errors.js';
 import { readSep40, type Sep40Reading } from './oracle.js';
+import { oraclesFor, type ResolvedSource } from './registry.js';
 import { latestLedgerTime, type RpcContext } from './rpc.js';
-import type { Network, Registry } from './schema.js';
-
-export type { Flag };
 
 export const INFORMATIONAL_FLAGS: ReadonlySet<Flag> = new Set(FLAG_INFORMATIONAL);
 
@@ -34,44 +30,28 @@ export interface CheckTarget {
   symbol: string;
   network: Network;
   outDecimals: number;
-  policy: Policy;
-  minSources: number;
-  maxAge: number;
-  maxDeviationBps: number;
+  rules: AssetRules;
   sources: ResolvedSource[];
 }
 
-export interface CheckReading {
-  label: string;
-  oracleId: string | null;
-  address: string;
-  key: string;
-  status: Status;
-  price: bigint;
-  rawPrice: bigint | null;
+export interface CheckReading extends Pick<Reading, 'status' | 'price'> {
+  source: ResolvedSource;
+  rawPrice: Int128String | null;
   decimals: number | null;
   resolution: number | null;
-  timestamp: bigint | null;
-  age: bigint | null;
-  error?: string;
+  timestamp: number | null;
+  age: number | null;
+  errors: string[];
 }
 
-export interface CheckResult {
+export interface CheckResult extends Omit<EvaluateResponse, 'readings'> {
   asset: string;
   network: Network;
-  now: bigint;
+  now: number;
   outDecimals: number;
-  policy: Policy;
-  minSources: number;
-  maxAge: number;
-  maxDeviationBps: number;
+  rules: AssetRules;
   readings: CheckReading[];
-  healthy: number;
-  spreadBps: bigint | null;
-  consensus: { price: bigint; timestamp: bigint } | null;
-  outcome: Outcome;
   flags: Flag[];
-  ok: boolean;
 }
 
 export function targetFromAsset(
@@ -79,128 +59,105 @@ export function targetFromAsset(
   network: Network,
   outDecimals: number,
 ): CheckTarget {
-  return {
-    symbol: asset.symbol,
-    network,
-    outDecimals,
-    policy: asset.policy,
-    minSources: asset.minSources,
-    maxAge: asset.maxAge,
-    maxDeviationBps: asset.maxDeviationBps,
-    sources: asset.sources,
-  };
-}
-
-export interface DefaultTargetOptions {
-  base?: ResolvedKey;
-  maxAge?: number;
-  maxDeviationBps?: number;
-  outDecimals?: number;
+  return { symbol: asset.symbol, network, outDecimals, rules: asset.rules, sources: asset.sources };
 }
 
 export function defaultTarget(
-  registry: Registry,
+  registry: FeedsRegistry,
   symbol: string,
   network: Network,
-  options: DefaultTargetOptions = {},
+  outDecimals: number = DEFAULT_DECIMALS,
 ): CheckTarget {
-  const sources = oraclesFor(registry, symbol, network, options.base ?? usdBase());
+  const sources = oraclesFor(registry, symbol, network);
   if (sources.length === 0) {
     throw new ConfigError(`no verified registry oracle serves ${symbol} on ${network}`);
   }
   return {
     symbol,
     network,
-    outDecimals: options.outDecimals ?? DEFAULT_DECIMALS,
-    policy: DEFAULT_POLICY,
-    minSources: Math.min(DEFAULT_MIN_SOURCES, sources.length),
-    maxAge: options.maxAge ?? DEFAULT_MAX_AGE,
-    maxDeviationBps: options.maxDeviationBps ?? DEFAULT_MAX_DEVIATION_BPS,
+    outDecimals,
+    rules: {
+      policy: DEFAULT_POLICY,
+      min_sources: Math.min(DEFAULT_MIN_SOURCES, sources.length),
+      max_age: DEFAULT_MAX_AGE,
+      max_deviation_bps: DEFAULT_MAX_DEVIATION_BPS,
+    },
     sources,
   };
 }
 
-function toInput(r: Sep40Reading): RawReading {
-  if (r.decimals === null || r.priceFailed) {
-    return { decimals: r.decimals ?? 0, timestamp: 0, state: ReadState.BROKEN };
-  }
-  if (r.price === null || r.timestamp === null) {
-    return { decimals: r.decimals, timestamp: 0, state: ReadState.MISSING };
-  }
-  return { decimals: r.decimals, price: r.price.toString(), timestamp: Number(r.timestamp) };
+export function toRawReading({ meta, last, priceFailed }: Sep40Reading): RawReading {
+  const decimals = meta?.decimals ?? 0;
+  if (!meta || priceFailed) return { decimals, timestamp: 0, state: ReadState.BROKEN };
+  if (!last) return { decimals, timestamp: 0, state: ReadState.MISSING };
+  return { decimals, price: last.price, timestamp: last.timestamp };
 }
 
-export function assemble(target: CheckTarget, raw: Sep40Reading[], now: bigint): CheckResult {
-  const result = evaluate({
-    policy: target.policy,
-    out_decimals: target.outDecimals,
-    now: Number(now),
-    max_age: target.maxAge,
-    min_sources: target.minSources,
-    max_deviation_bps: target.maxDeviationBps,
-    sources: raw.map(toInput),
-  });
-  const readings: CheckReading[] = raw.map((r, i) => {
-    const source = target.sources[i]!;
-    const evaluated = result.readings[i]!;
+function toCheckReadings(
+  target: CheckTarget,
+  raw: Sep40Reading[],
+  judged: Reading[],
+  now: number,
+): CheckReading[] {
+  return zip3(target.sources, raw, judged).map(([source, read, verdict]) => {
+    const timestamp = read.last?.timestamp ?? null;
     return {
-      label: source.label,
-      oracleId: source.oracleId,
-      address: source.address,
-      key: keyLabel(source.key),
-      status: evaluated.status,
-      price: BigInt(evaluated.price),
-      rawPrice: r.price,
-      decimals: r.decimals,
-      resolution: r.resolution,
-      timestamp: r.timestamp,
-      age: r.timestamp === null ? null : now - r.timestamp,
-      ...(r.error ? { error: r.error } : {}),
+      source,
+      status: verdict.status,
+      price: verdict.price,
+      rawPrice: read.last?.price ?? null,
+      decimals: read.meta?.decimals ?? null,
+      resolution: read.meta?.resolution ?? null,
+      timestamp,
+      age: timestamp === null ? null : now - timestamp,
+      errors: read.errors,
     };
   });
+}
+
+function hasMixedValues(values: (number | null)[]): boolean {
+  return new Set(values.filter((v) => v !== null)).size > 1;
+}
+
+export function collectFlags(
+  readings: CheckReading[],
+  outcome: Outcome,
+  sourceCount: number,
+): Flag[] {
   const flags = new Set<Flag>();
   for (const reading of readings) {
     if (reading.status !== Status.OK) flags.add(reading.status);
   }
-  if (result.outcome === Outcome.INSUFFICIENT) flags.add(Flag.INSUFFICIENT_SOURCES);
-  if (result.outcome === Outcome.DIVERGED) flags.add(Flag.DIVERGED);
-  if (target.sources.length === 1) flags.add(Flag.SINGLE_SOURCE);
-  const decimals = new Set(readings.map((r) => r.decimals).filter((d) => d !== null));
-  const resolutions = new Set(readings.map((r) => r.resolution).filter((d) => d !== null));
-  if (decimals.size > 1) flags.add(Flag.DECIMALS_DIFFER);
-  if (resolutions.size > 1) flags.add(Flag.RESOLUTION_DIFFERS);
+  if (outcome === Outcome.INSUFFICIENT) flags.add(Flag.INSUFFICIENT_SOURCES);
+  if (outcome === Outcome.DIVERGED) flags.add(Flag.DIVERGED);
+  if (sourceCount === 1) flags.add(Flag.SINGLE_SOURCE);
+  if (hasMixedValues(readings.map((r) => r.decimals))) flags.add(Flag.DECIMALS_DIFFER);
+  if (hasMixedValues(readings.map((r) => r.resolution))) flags.add(Flag.RESOLUTION_DIFFERS);
+  return [...flags];
+}
+
+export function assemble(target: CheckTarget, raw: Sep40Reading[], now: number): CheckResult {
+  const { readings: judged, ...evaluation } = evaluate({
+    ...target.rules,
+    out_decimals: target.outDecimals,
+    now,
+    sources: raw.map(toRawReading),
+  });
+  const readings = toCheckReadings(target, raw, judged, now);
   return {
+    ...evaluation,
     asset: target.symbol,
     network: target.network,
     now,
     outDecimals: target.outDecimals,
-    policy: target.policy,
-    minSources: target.minSources,
-    maxAge: target.maxAge,
-    maxDeviationBps: target.maxDeviationBps,
+    rules: target.rules,
     readings,
-    healthy: result.healthy,
-    spreadBps: result.spread_bps === null ? null : BigInt(result.spread_bps),
-    consensus: result.consensus && {
-      price: BigInt(result.consensus.price),
-      timestamp: BigInt(result.consensus.timestamp),
-    },
-    outcome: result.outcome,
-    flags: [...flags],
-    ok: result.consensus !== null,
+    flags: collectFlags(readings, evaluation.outcome, target.sources.length),
   };
 }
 
-export async function check(
-  target: CheckTarget,
-  ctx: RpcContext,
-  options: { now?: bigint } = {},
-): Promise<CheckResult> {
-  const now = options.now ?? (await latestLedgerTime(ctx));
+export async function check(target: CheckTarget, ctx: RpcContext): Promise<CheckResult> {
+  const now = await latestLedgerTime(ctx);
   const raw = await Promise.all(target.sources.map((s) => readSep40(ctx, s.address, s.key)));
   return assemble(target, raw, now);
-}
-
-export function jsonReplacer(_key: string, value: unknown): unknown {
-  return typeof value === 'bigint' ? value.toString() : value;
 }

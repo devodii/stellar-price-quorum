@@ -8,19 +8,22 @@ import {
   TransactionBuilder,
   xdr,
 } from '@stellar/stellar-sdk';
-import type { Network } from './schema.js';
+import { Network } from '@price-quorum/types';
+import { z } from 'zod';
+import { errorMessage, NetworkError, SimulationError } from './errors.js';
 
 export const DEFAULT_RPC: Record<Network, string> = {
-  testnet: 'https://soroban-testnet.stellar.org',
-  mainnet: 'https://mainnet.sorobanrpc.com',
+  [Network.TESTNET]: 'https://soroban-testnet.stellar.org',
+  [Network.MAINNET]: 'https://mainnet.sorobanrpc.com',
 };
 
-export const PASSPHRASE: Record<Network, string> = {
-  testnet: Networks.TESTNET,
-  mainnet: Networks.PUBLIC,
+const PASSPHRASE: Record<Network, string> = {
+  [Network.TESTNET]: Networks.TESTNET,
+  [Network.MAINNET]: Networks.PUBLIC,
 };
 
-export const FRIENDBOT_URL = 'https://friendbot.stellar.org';
+const SIMULATION_FEE = '100';
+const SIMULATION_TIMEOUT_SECONDS = 30;
 
 export interface RpcContext {
   server: rpc.Server;
@@ -30,18 +33,15 @@ export interface RpcContext {
   sourceAccount: string;
 }
 
-export class SimulationError extends Error {}
-export class NetworkError extends Error {}
-
 export interface RpcOptions {
   url?: string;
   sourceAccount?: string;
 }
 
 export function getServer(network: Network, options: RpcOptions = {}): RpcContext {
-  const url = options.url ?? process.env['QUORUM_RPC_URL'] ?? DEFAULT_RPC[network];
+  const url = options.url ?? (process.env['QUORUM_RPC_URL'] || DEFAULT_RPC[network]);
   const sourceAccount =
-    options.sourceAccount ?? process.env['QUORUM_SOURCE_ACCOUNT'] ?? Keypair.random().publicKey();
+    options.sourceAccount ?? (process.env['QUORUM_SOURCE_ACCOUNT'] || Keypair.random().publicKey());
   return {
     server: new rpc.Server(url, { allowHttp: url.startsWith('http://') }),
     network,
@@ -51,27 +51,40 @@ export function getServer(network: Network, options: RpcOptions = {}): RpcContex
   };
 }
 
-export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+export interface RetryOptions {
+  attempts?: number;
+  baseDelayMs?: number;
+  isRetryable?: (error: unknown) => boolean;
+}
 
 export async function withRetry<T>(
   fn: () => Promise<T>,
   {
     attempts = 3,
     baseDelayMs = 500,
-    isRetryable = (e: unknown) => !(e instanceof SimulationError),
-  } = {},
+    isRetryable = (error) => !(error instanceof SimulationError),
+  }: RetryOptions = {},
 ): Promise<T> {
-  let last: unknown;
-  for (let i = 0; i < attempts; i++) {
+  for (let attempt = 1; ; attempt++) {
     try {
       return await fn();
     } catch (error) {
-      last = error;
-      if (!isRetryable(error) || i === attempts - 1) break;
-      await sleep(baseDelayMs * 2 ** i);
+      if (attempt >= attempts || !isRetryable(error)) throw error;
+      await sleep(baseDelayMs * 2 ** (attempt - 1));
     }
   }
-  throw last;
+}
+
+function simulationTransaction(ctx: RpcContext, contractId: string, fn: string, args: xdr.ScVal[]) {
+  return new TransactionBuilder(new Account(ctx.sourceAccount, '0'), {
+    fee: SIMULATION_FEE,
+    networkPassphrase: ctx.passphrase,
+  })
+    .addOperation(new Contract(contractId).call(fn, ...args))
+    .setTimeout(SIMULATION_TIMEOUT_SECONDS)
+    .build();
 }
 
 export async function simulateRead(
@@ -81,41 +94,36 @@ export async function simulateRead(
   args: xdr.ScVal[] = [],
 ): Promise<unknown> {
   const response = await withRetry(async () => {
-    const account = new Account(ctx.sourceAccount, '0');
-    const tx = new TransactionBuilder(account, { fee: '100', networkPassphrase: ctx.passphrase })
-      .addOperation(new Contract(contractId).call(fn, ...args))
-      .setTimeout(30)
-      .build();
     try {
-      return await ctx.server.simulateTransaction(tx);
+      return await ctx.server.simulateTransaction(simulationTransaction(ctx, contractId, fn, args));
     } catch (error) {
-      throw new NetworkError(`${ctx.url}: ${(error as Error).message}`);
+      throw new NetworkError(`${ctx.url}: ${errorMessage(error)}`);
     }
   });
-  if (rpc.Api.isSimulationError(response)) {
-    throw new SimulationError(response.error);
-  }
+  if (rpc.Api.isSimulationError(response)) throw new SimulationError(response.error);
   if (!('result' in response) || !response.result) {
     throw new SimulationError(`${fn} returned no result`);
   }
   return scValToNative(response.result.retval);
 }
 
-export async function latestLedgerTime(ctx: RpcContext): Promise<bigint> {
-  try {
-    const response = await withRetry(async () => {
-      const res = await fetch(ctx.url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getHealth' }),
-      });
-      if (!res.ok) throw new NetworkError(`${ctx.url}: HTTP ${res.status}`);
-      return (await res.json()) as { result?: { latestLedgerCloseTime?: string } };
+const zHealth = z.object({
+  result: z.object({ latestLedgerCloseTime: z.string().regex(/^\d+$/) }),
+});
+
+export async function latestLedgerTime(ctx: RpcContext): Promise<number> {
+  const body = await withRetry(async () => {
+    const response = await fetch(ctx.url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getHealth' }),
     });
-    const closeTime = response.result?.latestLedgerCloseTime;
-    if (closeTime && /^\d+$/.test(closeTime)) return BigInt(closeTime);
-  } catch {
-    return BigInt(Math.floor(Date.now() / 1000));
+    if (!response.ok) throw new NetworkError(`${ctx.url}: HTTP ${response.status}`);
+    return response.json();
+  });
+  const health = zHealth.safeParse(body);
+  if (!health.success) {
+    throw new NetworkError(`${ctx.url}: getHealth did not report a ledger close time`);
   }
-  return BigInt(Math.floor(Date.now() / 1000));
+  return Number(health.data.result.latestLedgerCloseTime);
 }

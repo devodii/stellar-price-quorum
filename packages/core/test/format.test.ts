@@ -3,19 +3,22 @@ import { formatAge, formatPrice } from '../src/format.js';
 
 describe('formatPrice', () => {
   it('formats exact decimals without floats', () => {
-    expect(formatPrice(25130000000000n, 14)).toBe('0.2513');
-    expect(formatPrice(4633999326850170008n, 14)).toBe('46339.99326850170008');
-    expect(formatPrice(100000000n, 8)).toBe('1');
-    expect(formatPrice(1n, 8)).toBe('0.00000001');
-    expect(formatPrice(0n, 14)).toBe('0');
-    expect(formatPrice(-150n, 2)).toBe('-1.5');
-    expect(formatPrice(42n, 0)).toBe('42');
+    expect(formatPrice('25130000000000', 14)).toBe('0.2513');
+    expect(formatPrice('4633999326850170008', 14)).toBe('46339.99326850170008');
+    expect(formatPrice('100000000', 8)).toBe('1');
+    expect(formatPrice('1', 8)).toBe('0.00000001');
+    expect(formatPrice('0', 14)).toBe('0');
+    expect(formatPrice('-150', 2)).toBe('-1.5');
+    expect(formatPrice('42', 0)).toBe('42');
   });
+
   it('truncates to a maximum number of fraction digits', () => {
-    expect(formatPrice(11959939728965n, 14, 6)).toBe('0.119599');
+    expect(formatPrice('11959939728965', 14, 6)).toBe('0.119599');
+    expect(formatPrice('100000000000000', 14, 6)).toBe('1');
   });
+
   it('handles values beyond double precision', () => {
-    expect(formatPrice(170141183460469231731687303715884105727n, 18)).toBe(
+    expect(formatPrice('170141183460469231731687303715884105727', 18)).toBe(
       '170141183460469231731.687303715884105727',
     );
   });
