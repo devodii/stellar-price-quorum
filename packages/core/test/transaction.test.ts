@@ -41,7 +41,9 @@ describe('submit', () => {
     const server = serverWith({ getAccount: vi.fn().mockRejectedValue(new Error('timeout')) });
     const outcome = expect(
       submit(fakeContext(server), signer, operation, { attempts: 3 }),
-    ).rejects.toThrow(new DeployError('timeout'));
+    ).rejects.toThrow(
+      new RegExp(`localhost:8000: could not load account ${signer.publicKey()}: timeout`),
+    );
     await vi.runAllTimersAsync();
     await outcome;
     expect(server.getAccount).toHaveBeenCalledTimes(3);

@@ -19,12 +19,22 @@ export function wasmHash(wasm: Uint8Array): Buffer {
   return createHash('sha256').update(wasm).digest();
 }
 
+async function loadAccount(ctx: RpcContext, publicKey: string) {
+  try {
+    return await ctx.server.getAccount(publicKey);
+  } catch (error) {
+    throw new NetworkError(
+      `${ctx.url}: could not load account ${publicKey}: ${errorMessage(error)}`,
+    );
+  }
+}
+
 async function sendOnce(
   ctx: RpcContext,
   signer: Keypair,
   operation: xdr.Operation,
 ): Promise<TxResult> {
-  const account = await ctx.server.getAccount(signer.publicKey());
+  const account = await loadAccount(ctx, signer.publicKey());
   const tx = new TransactionBuilder(account, {
     fee: TRANSACTION_FEE,
     networkPassphrase: ctx.passphrase,
