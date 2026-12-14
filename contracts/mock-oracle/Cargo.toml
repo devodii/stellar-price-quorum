@@ -1,0 +1,18 @@
+[package]
+name = "quorum-mock-oracle"
+description = "SEP-40 oracle whose admin can set any price, timestamp or failure"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+quorum-sep40 = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
