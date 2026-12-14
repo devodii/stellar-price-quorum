@@ -5,7 +5,6 @@ import {
   DEFAULT_MAX_DEVIATION_BPS,
   DEFAULT_MIN_SOURCES,
   DEFAULT_POLICY,
-  FLAG_INFORMATIONAL,
   Flag,
   Outcome,
   ReadState,
@@ -24,7 +23,11 @@ import { readSep40, type Sep40Reading } from './oracle.js';
 import { oraclesFor, type ResolvedSource } from './registry.js';
 import { latestLedgerTime, type RpcContext } from './rpc.js';
 
-export const INFORMATIONAL_FLAGS: ReadonlySet<Flag> = new Set(FLAG_INFORMATIONAL);
+export const INFORMATIONAL_FLAGS: ReadonlySet<Flag> = new Set<Flag>([
+  Flag.DECIMALS_DIFFER,
+  Flag.RESOLUTION_DIFFERS,
+  Flag.SINGLE_SOURCE,
+]);
 
 export interface CheckTarget {
   symbol: string;

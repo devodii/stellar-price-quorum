@@ -1,10 +1,5 @@
 import { Address, nativeToScVal, xdr } from '@stellar/stellar-sdk';
-import {
-  POLICY_VARIANT,
-  type AssetKey,
-  type RouterAssetConfig,
-  type RouterSource,
-} from '@price-quorum/types';
+import { type AssetKey, type RouterAssetConfig, type RouterSource } from '@price-quorum/types';
 import { ConfigError, DecodeError } from './errors.js';
 import type { ConcreteKey } from './key.js';
 
@@ -18,6 +13,17 @@ export const scvI128 = (n: bigint | string) => nativeToScVal(BigInt(n), { type: 
 export const scvAddress = (address: string) => new Address(address).toScVal();
 export const scvBool = (value: boolean) => xdr.ScVal.scvBool(value);
 export const scvVec = (items: xdr.ScVal[]) => xdr.ScVal.scvVec(items);
+
+export function toVariant(value: string): string {
+  return value
+    .split('_')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join('');
+}
+
+export function fromVariant(name: string): string {
+  return name.replace(/(?<!^)([A-Z])/g, '_$1').toLowerCase();
+}
 
 export function scvVariant(name: string, payload?: xdr.ScVal): xdr.ScVal {
   return scvVec(payload ? [symbol(name), payload] : [symbol(name)]);
@@ -62,7 +68,7 @@ export function routerConfigToScVal(config: RouterAssetConfig): xdr.ScVal {
     min_sources: scvU32(config.min_sources),
     max_age: scvU64(config.max_age),
     max_deviation_bps: scvU32(config.max_deviation_bps),
-    policy: scvVariant(POLICY_VARIANT[config.policy]),
+    policy: scvVariant(toVariant(config.policy)),
   });
 }
 

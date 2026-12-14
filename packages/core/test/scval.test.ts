@@ -1,9 +1,10 @@
 import { Keypair, scValToNative, xdr } from '@stellar/stellar-sdk';
-import { Policy, type RouterAssetConfig } from '@price-quorum/types';
+import { Policy, Status, type RouterAssetConfig } from '@price-quorum/types';
 import { describe, expect, it } from 'vitest';
 import { ConfigError, DecodeError } from '../src/errors.js';
 import {
   feedConstructorArgs,
+  fromVariant,
   keyFromNative,
   keyToScVal,
   priceTuple,
@@ -12,6 +13,7 @@ import {
   scvStruct,
   scvU64,
   scvVariant,
+  toVariant,
 } from '../src/scval.js';
 import { ORACLE, TOKEN } from './support.js';
 
@@ -42,6 +44,24 @@ describe('asset keys', () => {
   it('rejects unknown encodings', () => {
     expect(() => keyFromNative(['Nope', 'x'])).toThrow(DecodeError);
     expect(() => keyFromNative('Other')).toThrow(DecodeError);
+  });
+});
+
+describe('variant names', () => {
+  it.each([
+    ['median', 'Median'],
+    ['first_healthy', 'FirstHealthy'],
+    ['ok', 'Ok'],
+    ['non_positive', 'NonPositive'],
+  ])('maps %s to %s and back', (value, name) => {
+    expect(toVariant(value)).toBe(name);
+    expect(fromVariant(name)).toBe(value);
+  });
+
+  it('round trips every policy and status', () => {
+    for (const value of [...Object.values(Policy), ...Object.values(Status)]) {
+      expect(fromVariant(toVariant(value))).toBe(value);
+    }
   });
 });
 

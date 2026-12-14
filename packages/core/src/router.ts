@@ -1,9 +1,8 @@
 import {
-  STATUS_FROM_VARIANT,
+  Status,
   type RouterAssetConfig,
   type RouterSource,
   type SourceReading,
-  type Status,
 } from '@price-quorum/types';
 import { z } from 'zod';
 import type { Keypair } from '@stellar/stellar-sdk';
@@ -12,7 +11,7 @@ import type { ConcreteKey } from './key.js';
 import { decodeWith, toPricePoint, zOnChainPrice } from './decode.js';
 import { readMeta } from './oracle.js';
 import type { ResolvedAsset } from './config.js';
-import { keyToScVal, routerConfigToScVal } from './scval.js';
+import { fromVariant, keyToScVal, routerConfigToScVal } from './scval.js';
 import { simulateRead, type RpcContext } from './rpc.js';
 import { invoke } from './transaction.js';
 
@@ -22,9 +21,10 @@ const zOnChainReading = zOnChainPrice.extend({
 });
 
 function statusFromVariant(variant: string): Status {
-  const entry = Object.entries(STATUS_FROM_VARIANT).find(([name]) => name === variant);
-  if (!entry) throw new DecodeError(`unknown status variant ${variant}`);
-  return entry[1];
+  const name = fromVariant(variant);
+  const status = Object.values(Status).find((candidate) => candidate === name);
+  if (!status) throw new DecodeError(`unknown status variant ${variant}`);
+  return status;
 }
 
 export function decodeSourceReadings(raw: unknown): SourceReading[] {
