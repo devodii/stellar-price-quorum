@@ -75,12 +75,6 @@ export const zFlag = z.enum([
     'resolution_differs'
 ]);
 
-export const zFailReason = z.enum([
-    'insufficient',
-    'diverged',
-    'overflow'
-]);
-
 /**
  * Why a quorum read returned or withheld a price.
  */
@@ -200,27 +194,77 @@ export const zSnapshot = z.strictObject({
  */
 export const zReadState = z.enum(['missing', 'broken']);
 
-export const zVectorSource = z.strictObject({
+/**
+ * What one source returned, before it is judged.
+ */
+export const zRawReading = z.strictObject({
     decimals: z.int().gte(0),
     price: zInt128String.optional(),
     timestamp: z.int().gte(0),
     state: zReadState.optional()
 });
 
-export const zVectorExpect = z.strictObject({
+export const zPricePoint = z.strictObject({
     price: zInt128String,
     timestamp: z.int().gte(0)
 });
 
-export const zVector = z.strictObject({
-    name: z.string(),
+/**
+ * One source after it was judged and its price scaled to the router decimals.
+ */
+export const zReading = z.strictObject({
+    status: zStatus,
+    price: zInt128String,
+    timestamp: z.int().gte(0)
+});
+
+/**
+ * Raw source reads plus the rules to judge and combine them with.
+ */
+export const zEvaluateRequest = z.strictObject({
+    policy: zPolicy,
     out_decimals: z.int().gte(0),
     now: z.int().gte(0),
     max_age: z.int().gte(1),
     min_sources: z.int().gte(1),
     max_deviation_bps: z.int().gte(1).lte(10000),
-    policy: zPolicy,
-    sources: z.array(zVectorSource),
-    expect: zVectorExpect.nullable(),
+    sources: z.array(zRawReading).max(5)
+});
+
+export const zEvaluateResponse = z.strictObject({
+    readings: z.array(zReading),
+    healthy: z.int().gte(0),
+    consensus: zPricePoint.nullable(),
+    outcome: zOutcome,
+    spread_bps: zInt128String.nullable()
+});
+
+export const zNormalizeRequest = z.strictObject({
+    price: zInt128String,
+    from: z.int().gte(0),
+    to: z.int().gte(0)
+});
+
+/**
+ * The scaled price, or null when scaling overflows an i128.
+ */
+export const zNormalizeResponse = z.strictObject({
+    price: zInt128String.nullable()
+});
+
+/**
+ * Returned by the wasm logic module when a request cannot be served.
+ */
+export const zErrorResponse = z.strictObject({
+    error: z.string()
+});
+
+/**
+ * A shared test vector. Every language runs the same file against the same logic.
+ */
+export const zVector = z.strictObject({
+    name: z.string(),
+    request: zEvaluateRequest,
+    expect: zPricePoint.nullable(),
     statuses: z.array(zStatus)
 });

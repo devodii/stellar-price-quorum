@@ -158,23 +158,6 @@ export const Flag = {
 
 export type Flag = typeof Flag[keyof typeof Flag];
 
-export const FailReason = {
-    /**
-     * Insufficient
-     */
-    INSUFFICIENT: 'insufficient',
-    /**
-     * Diverged
-     */
-    DIVERGED: 'diverged',
-    /**
-     * Overflow
-     */
-    OVERFLOW: 'overflow'
-} as const;
-
-export type FailReason = typeof FailReason[keyof typeof FailReason];
-
 /**
  * Why a quorum read returned or withheld a price.
  */
@@ -348,27 +331,77 @@ export const ReadState = { /**
  */
 export type ReadState = typeof ReadState[keyof typeof ReadState];
 
-export type VectorSource = {
+/**
+ * What one source returned, before it is judged.
+ */
+export type RawReading = {
     decimals: number;
     price?: Int128String;
     timestamp: number;
     state?: ReadState;
 };
 
-export type VectorExpect = {
+export type PricePoint = {
     price: Int128String;
     timestamp: number;
 };
 
-export type Vector = {
-    name: string;
+/**
+ * One source after it was judged and its price scaled to the router decimals.
+ */
+export type Reading = {
+    status: Status;
+    price: Int128String;
+    timestamp: number;
+};
+
+/**
+ * Raw source reads plus the rules to judge and combine them with.
+ */
+export type EvaluateRequest = {
+    policy: Policy;
     out_decimals: number;
     now: number;
     max_age: number;
     min_sources: number;
     max_deviation_bps: number;
-    policy: Policy;
-    sources: Array<VectorSource>;
-    expect: VectorExpect | null;
+    sources: Array<RawReading>;
+};
+
+export type EvaluateResponse = {
+    readings: Array<Reading>;
+    healthy: number;
+    consensus: PricePoint | null;
+    outcome: Outcome;
+    spread_bps: Int128String | null;
+};
+
+export type NormalizeRequest = {
+    price: Int128String;
+    from: number;
+    to: number;
+};
+
+/**
+ * The scaled price, or null when scaling overflows an i128.
+ */
+export type NormalizeResponse = {
+    price: Int128String | null;
+};
+
+/**
+ * Returned by the wasm logic module when a request cannot be served.
+ */
+export type ErrorResponse = {
+    error: string;
+};
+
+/**
+ * A shared test vector. Every language runs the same file against the same logic.
+ */
+export type Vector = {
+    name: string;
+    request: EvaluateRequest;
+    expect: PricePoint | null;
     statuses: Array<Status>;
 };

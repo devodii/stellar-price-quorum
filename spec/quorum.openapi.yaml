@@ -148,15 +148,11 @@ components:
         - SingleSource
         - DecimalsDiffer
         - ResolutionDiffers
-    FailReason:
-      type: string
-      enum: [insufficient, diverged, overflow]
-      x-enum-varnames: [Insufficient, Diverged, Overflow]
     Outcome:
       type: string
       enum: [ok, insufficient, diverged]
       x-enum-varnames: [Ok, Insufficient, Diverged]
-      x-rust: plain
+      x-rust: enum
       description: Why a quorum read returned or withheld a price.
     RouterError:
       type: integer
@@ -176,9 +172,9 @@ components:
       x-soroban: contracttype
       x-rust-name: Source
       properties:
-        oracle: { $ref: '#/components/schemas/ContractId', x-soroban-type: Address }
-        asset: { $ref: '#/components/schemas/AssetKey', x-soroban-type: 'quorum_sep40::Asset' }
-        decimals: { type: integer, minimum: 0, maximum: 38, x-soroban-type: u32 }
+        oracle: { $ref: '#/components/schemas/ContractId', x-rust-type: Address }
+        asset: { $ref: '#/components/schemas/AssetKey', x-rust-type: 'quorum_sep40::Asset' }
+        decimals: { type: integer, minimum: 0, maximum: 38, x-rust-type: u32 }
     RouterAssetConfig:
       type: object
       additionalProperties: false
@@ -191,9 +187,9 @@ components:
           minItems: 1
           maxItems: 5
           items: { $ref: '#/components/schemas/RouterSource' }
-        min_sources: { type: integer, minimum: 1, x-soroban-type: u32 }
-        max_age: { type: integer, minimum: 1, x-soroban-type: u64 }
-        max_deviation_bps: { type: integer, minimum: 1, maximum: 10000, x-soroban-type: u32 }
+        min_sources: { type: integer, minimum: 1, x-rust-type: u32 }
+        max_age: { type: integer, minimum: 1, x-rust-type: u64 }
+        max_deviation_bps: { type: integer, minimum: 1, maximum: 10000, x-rust-type: u32 }
         policy: { $ref: '#/components/schemas/Policy' }
     SourceReading:
       type: object
@@ -201,10 +197,10 @@ components:
       required: [oracle, status, price, timestamp]
       x-soroban: contracttype
       properties:
-        oracle: { $ref: '#/components/schemas/ContractId', x-soroban-type: Address }
+        oracle: { $ref: '#/components/schemas/ContractId', x-rust-type: Address }
         status: { $ref: '#/components/schemas/Status' }
-        price: { $ref: '#/components/schemas/Int128String', x-soroban-type: i128 }
-        timestamp: { type: integer, minimum: 0, x-soroban-type: u64 }
+        price: { $ref: '#/components/schemas/Int128String', x-rust-type: i128 }
+        timestamp: { type: integer, minimum: 0, x-rust-type: u64 }
     SourceSpec:
       type: object
       additionalProperties: false
@@ -319,39 +315,105 @@ components:
       description: A source that returned nothing or trapped instead of a price.
       enum: [missing, broken]
       x-enum-varnames: [Missing, Broken]
-    VectorSource:
+      x-rust: enum
+    RawReading:
       type: object
       additionalProperties: false
+      description: What one source returned, before it is judged.
+      x-rust: serde
       required: [decimals, timestamp]
       properties:
-        decimals: { type: integer, minimum: 0 }
+        decimals: { type: integer, minimum: 0, x-rust-type: u32 }
         price: { $ref: '#/components/schemas/Int128String' }
-        timestamp: { type: integer, minimum: 0 }
+        timestamp: { type: integer, minimum: 0, x-rust-type: u64 }
         state: { $ref: '#/components/schemas/ReadState' }
-    VectorExpect:
+    PricePoint:
       type: object
       additionalProperties: false
+      x-rust: serde
       required: [price, timestamp]
       properties:
         price: { $ref: '#/components/schemas/Int128String' }
-        timestamp: { type: integer, minimum: 0 }
+        timestamp: { type: integer, minimum: 0, x-rust-type: u64 }
+    Reading:
+      type: object
+      additionalProperties: false
+      description: One source after it was judged and its price scaled to the router decimals.
+      x-rust: serde
+      required: [status, price, timestamp]
+      properties:
+        status: { $ref: '#/components/schemas/Status' }
+        price: { $ref: '#/components/schemas/Int128String' }
+        timestamp: { type: integer, minimum: 0, x-rust-type: u64 }
+    EvaluateRequest:
+      type: object
+      additionalProperties: false
+      description: Raw source reads plus the rules to judge and combine them with.
+      x-rust: serde
+      required: [policy, out_decimals, now, max_age, min_sources, max_deviation_bps, sources]
+      properties:
+        policy: { $ref: '#/components/schemas/Policy' }
+        out_decimals: { type: integer, minimum: 0, x-rust-type: u32 }
+        now: { type: integer, minimum: 0, x-rust-type: u64 }
+        max_age: { type: integer, minimum: 1, x-rust-type: u64 }
+        min_sources: { type: integer, minimum: 1, x-rust-type: u32 }
+        max_deviation_bps: { type: integer, minimum: 1, maximum: 10000, x-rust-type: u32 }
+        sources:
+          type: array
+          maxItems: 5
+          items: { $ref: '#/components/schemas/RawReading' }
+    EvaluateResponse:
+      type: object
+      additionalProperties: false
+      x-rust: serde
+      required: [readings, healthy, consensus, outcome, spread_bps]
+      properties:
+        readings:
+          type: array
+          items: { $ref: '#/components/schemas/Reading' }
+        healthy: { type: integer, minimum: 0, x-rust-type: u32 }
+        consensus:
+          oneOf: [{ $ref: '#/components/schemas/PricePoint' }, { type: 'null' }]
+        outcome: { $ref: '#/components/schemas/Outcome' }
+        spread_bps:
+          oneOf: [{ $ref: '#/components/schemas/Int128String' }, { type: 'null' }]
+    NormalizeRequest:
+      type: object
+      additionalProperties: false
+      x-rust: serde
+      required: [price, from, to]
+      properties:
+        price: { $ref: '#/components/schemas/Int128String' }
+        from: { type: integer, minimum: 0, x-rust-type: u32 }
+        to: { type: integer, minimum: 0, x-rust-type: u32 }
+    NormalizeResponse:
+      type: object
+      additionalProperties: false
+      description: The scaled price, or null when scaling overflows an i128.
+      x-rust: serde
+      required: [price]
+      properties:
+        price:
+          oneOf: [{ $ref: '#/components/schemas/Int128String' }, { type: 'null' }]
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      description: Returned by the wasm logic module when a request cannot be served.
+      x-rust: serde
+      required: [error]
+      properties:
+        error: { type: string }
     Vector:
       type: object
       additionalProperties: false
-      required: [name, out_decimals, now, max_age, min_sources, max_deviation_bps, policy, sources, expect, statuses]
+      description: A shared test vector. Every language runs the same file against the same logic.
+      x-rust: serde
+      required: [name, request, expect, statuses]
       properties:
         name: { type: string }
-        out_decimals: { type: integer, minimum: 0 }
-        now: { type: integer, minimum: 0 }
-        max_age: { type: integer, minimum: 1 }
-        min_sources: { type: integer, minimum: 1 }
-        max_deviation_bps: { type: integer, minimum: 1, maximum: 10000 }
-        policy: { $ref: '#/components/schemas/Policy' }
-        sources:
-          type: array
-          items: { $ref: '#/components/schemas/VectorSource' }
+        request: { $ref: '#/components/schemas/EvaluateRequest' }
         expect:
-          oneOf: [{ $ref: '#/components/schemas/VectorExpect' }, { type: 'null' }]
+          oneOf: [{ $ref: '#/components/schemas/PricePoint' }, { type: 'null' }]
         statuses:
           type: array
           items: { $ref: '#/components/schemas/Status' }

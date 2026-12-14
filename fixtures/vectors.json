@@ -1,29 +1,31 @@
 [
   {
     "name": "three agree mixed decimals",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 2,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "25130000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 8,
-        "price": "25140000",
-        "timestamp": 995
-      },
-      {
-        "decimals": 18,
-        "price": "251200000000000000",
-        "timestamp": 980
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 2,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "25130000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 8,
+          "price": "25140000",
+          "timestamp": 995
+        },
+        {
+          "decimals": 18,
+          "price": "251200000000000000",
+          "timestamp": 980
+        }
+      ]
+    },
     "expect": {
       "price": "25130000000000",
       "timestamp": 980
@@ -36,24 +38,26 @@
   },
   {
     "name": "two sources even count returns mean",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 2,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "25000000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "25100000000000",
-        "timestamp": 995
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 2,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "25000000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "25100000000000",
+          "timestamp": 995
+        }
+      ]
+    },
     "expect": {
       "price": "25050000000000",
       "timestamp": 990
@@ -65,29 +69,31 @@
   },
   {
     "name": "one stale of three still returns a price",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 2,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "25130000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "25140000000000",
-        "timestamp": 995
-      },
-      {
-        "decimals": 14,
-        "price": "25120000000000",
-        "timestamp": 600
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 2,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "25130000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "25140000000000",
+          "timestamp": 995
+        },
+        {
+          "decimals": 14,
+          "price": "25120000000000",
+          "timestamp": 600
+        }
+      ]
+    },
     "expect": {
       "price": "25135000000000",
       "timestamp": 990
@@ -100,29 +106,31 @@
   },
   {
     "name": "two of three stale gives insufficient",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 2,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "25130000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "25140000000000",
-        "timestamp": 500
-      },
-      {
-        "decimals": 14,
-        "price": "25120000000000",
-        "timestamp": 600
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 2,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "25130000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "25140000000000",
+          "timestamp": 500
+        },
+        {
+          "decimals": 14,
+          "price": "25120000000000",
+          "timestamp": 600
+        }
+      ]
+    },
     "expect": null,
     "statuses": [
       "ok",
@@ -132,29 +140,31 @@
   },
   {
     "name": "missing source is excluded",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 2,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "25130000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "state": "missing",
-        "timestamp": 0
-      },
-      {
-        "decimals": 14,
-        "price": "25140000000000",
-        "timestamp": 995
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 2,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "25130000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "state": "missing",
+          "timestamp": 0
+        },
+        {
+          "decimals": 14,
+          "price": "25140000000000",
+          "timestamp": 995
+        }
+      ]
+    },
     "expect": {
       "price": "25135000000000",
       "timestamp": 990
@@ -167,29 +177,31 @@
   },
   {
     "name": "zero and negative prices are excluded",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 1,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "25130000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "0",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "-5",
-        "timestamp": 990
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 1,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "25130000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "0",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "-5",
+          "timestamp": 990
+        }
+      ]
+    },
     "expect": {
       "price": "25130000000000",
       "timestamp": 990
@@ -202,29 +214,31 @@
   },
   {
     "name": "trapping oracle is excluded",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 2,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "25130000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "state": "broken",
-        "timestamp": 0
-      },
-      {
-        "decimals": 14,
-        "price": "25140000000000",
-        "timestamp": 995
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 2,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "25130000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "state": "broken",
+          "timestamp": 0
+        },
+        {
+          "decimals": 14,
+          "price": "25140000000000",
+          "timestamp": 995
+        }
+      ]
+    },
     "expect": {
       "price": "25135000000000",
       "timestamp": 990
@@ -237,29 +251,31 @@
   },
   {
     "name": "timestamp beyond tolerance is future",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 2,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "25130000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "25140000000000",
-        "timestamp": 1061
-      },
-      {
-        "decimals": 14,
-        "price": "25120000000000",
-        "timestamp": 995
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 2,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "25130000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "25140000000000",
+          "timestamp": 1061
+        },
+        {
+          "decimals": 14,
+          "price": "25120000000000",
+          "timestamp": 995
+        }
+      ]
+    },
     "expect": {
       "price": "25125000000000",
       "timestamp": 990
@@ -272,24 +288,26 @@
   },
   {
     "name": "timestamp at tolerance is accepted",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 2,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "25130000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "25140000000000",
-        "timestamp": 1060
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 2,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "25130000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "25140000000000",
+          "timestamp": 1060
+        }
+      ]
+    },
     "expect": {
       "price": "25135000000000",
       "timestamp": 990
@@ -301,24 +319,26 @@
   },
   {
     "name": "divergence above threshold returns none",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 2,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "102000000000000",
-        "timestamp": 990
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 2,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "102000000000000",
+          "timestamp": 990
+        }
+      ]
+    },
     "expect": null,
     "statuses": [
       "ok",
@@ -327,24 +347,26 @@
   },
   {
     "name": "divergence exactly at threshold returns price",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 2,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "101000000000000",
-        "timestamp": 990
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 2,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "101000000000000",
+          "timestamp": 990
+        }
+      ]
+    },
     "expect": {
       "price": "100500000000000",
       "timestamp": 990
@@ -356,29 +378,31 @@
   },
   {
     "name": "first healthy skips stale source",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 1,
-    "max_deviation_bps": 100,
-    "policy": "first_healthy",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 500
-      },
-      {
-        "decimals": 14,
-        "price": "105000000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "101000000000000",
-        "timestamp": 995
-      }
-    ],
+    "request": {
+      "policy": "first_healthy",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 1,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 500
+        },
+        {
+          "decimals": 14,
+          "price": "105000000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "101000000000000",
+          "timestamp": 995
+        }
+      ]
+    },
     "expect": {
       "price": "105000000000000",
       "timestamp": 990
@@ -391,24 +415,26 @@
   },
   {
     "name": "first healthy ignores divergence",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 1,
-    "max_deviation_bps": 100,
-    "policy": "first_healthy",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "300000000000000",
-        "timestamp": 990
-      }
-    ],
+    "request": {
+      "policy": "first_healthy",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 1,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "300000000000000",
+          "timestamp": 990
+        }
+      ]
+    },
     "expect": {
       "price": "100000000000000",
       "timestamp": 990
@@ -420,24 +446,26 @@
   },
   {
     "name": "age exactly max age is fresh",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 2,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 700
-      },
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 990
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 2,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 700
+        },
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 990
+        }
+      ]
+    },
     "expect": {
       "price": "100000000000000",
       "timestamp": 700
@@ -449,24 +477,26 @@
   },
   {
     "name": "age one over max age is stale",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 2,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 699
-      },
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 990
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 2,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 699
+        },
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 990
+        }
+      ]
+    },
     "expect": null,
     "statuses": [
       "stale",
@@ -475,24 +505,26 @@
   },
   {
     "name": "timestamp equal to now is fresh",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 2,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 1000
-      },
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 1000
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 2,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 1000
+        },
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 1000
+        }
+      ]
+    },
     "expect": {
       "price": "100000000000000",
       "timestamp": 1000
@@ -504,19 +536,21 @@
   },
   {
     "name": "division truncates toward zero",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 1,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 18,
-        "price": "251234567890123456",
-        "timestamp": 990
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 1,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 18,
+          "price": "251234567890123456",
+          "timestamp": 990
+        }
+      ]
+    },
     "expect": {
       "price": "25123456789012",
       "timestamp": 990
@@ -527,24 +561,26 @@
   },
   {
     "name": "price truncating to zero is non positive",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 1,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 18,
-        "price": "5",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 990
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 1,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 18,
+          "price": "5",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 990
+        }
+      ]
+    },
     "expect": {
       "price": "100000000000000",
       "timestamp": 990
@@ -556,24 +592,26 @@
   },
   {
     "name": "normalisation overflow is failed",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 1,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 0,
-        "price": "20000000000000000000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 990
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 1,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 0,
+          "price": "20000000000000000000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 990
+        }
+      ]
+    },
     "expect": {
       "price": "100000000000000",
       "timestamp": 990
@@ -585,24 +623,26 @@
   },
   {
     "name": "deviation arithmetic overflow returns none",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 2,
-    "max_deviation_bps": 10000,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "1000000000000000000000000000000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "2000000000000000000000000000000000000",
-        "timestamp": 990
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 2,
+      "max_deviation_bps": 10000,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "1000000000000000000000000000000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "2000000000000000000000000000000000000",
+          "timestamp": 990
+        }
+      ]
+    },
     "expect": null,
     "statuses": [
       "ok",
@@ -611,39 +651,41 @@
   },
   {
     "name": "five sources unsorted odd median",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 3,
-    "max_deviation_bps": 5000,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "130000000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "110000000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 980
-      },
-      {
-        "decimals": 14,
-        "price": "120000000000000",
-        "timestamp": 995
-      },
-      {
-        "decimals": 14,
-        "price": "140000000000000",
-        "timestamp": 990
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 3,
+      "max_deviation_bps": 5000,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "130000000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "110000000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 980
+        },
+        {
+          "decimals": 14,
+          "price": "120000000000000",
+          "timestamp": 995
+        },
+        {
+          "decimals": 14,
+          "price": "140000000000000",
+          "timestamp": 990
+        }
+      ]
+    },
     "expect": {
       "price": "120000000000000",
       "timestamp": 980
@@ -658,34 +700,36 @@
   },
   {
     "name": "four sources even median",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 3,
-    "max_deviation_bps": 500,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "104000000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "102000000000000",
-        "timestamp": 985
-      },
-      {
-        "decimals": 14,
-        "price": "103000000000000",
-        "timestamp": 990
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 3,
+      "max_deviation_bps": 500,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "104000000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "102000000000000",
+          "timestamp": 985
+        },
+        {
+          "decimals": 14,
+          "price": "103000000000000",
+          "timestamp": 990
+        }
+      ]
+    },
     "expect": {
       "price": "102500000000000",
       "timestamp": 985
@@ -699,24 +743,26 @@
   },
   {
     "name": "deviation exactly ten thousand bps",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 2,
-    "max_deviation_bps": 10000,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "200000000000000",
-        "timestamp": 990
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 2,
+      "max_deviation_bps": 10000,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "200000000000000",
+          "timestamp": 990
+        }
+      ]
+    },
     "expect": {
       "price": "150000000000000",
       "timestamp": 990
@@ -728,24 +774,26 @@
   },
   {
     "name": "mean of odd sum truncates",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 2,
-    "max_deviation_bps": 5000,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "3",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "4",
-        "timestamp": 990
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 2,
+      "max_deviation_bps": 5000,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "3",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "4",
+          "timestamp": 990
+        }
+      ]
+    },
     "expect": {
       "price": "3",
       "timestamp": 990
@@ -757,29 +805,31 @@
   },
   {
     "name": "insufficient when min sources unmet",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 3,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 500
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 3,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 500
+        }
+      ]
+    },
     "expect": null,
     "statuses": [
       "ok",
@@ -789,24 +839,26 @@
   },
   {
     "name": "all sources stale with min one",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 1,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 100
-      },
-      {
-        "decimals": 14,
-        "price": "100000000000000",
-        "timestamp": 200
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 1,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 100
+        },
+        {
+          "decimals": 14,
+          "price": "100000000000000",
+          "timestamp": 200
+        }
+      ]
+    },
     "expect": null,
     "statuses": [
       "stale",
@@ -815,24 +867,26 @@
   },
   {
     "name": "lower decimals scale up exactly",
-    "out_decimals": 14,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 2,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 7,
-        "price": "1234567",
-        "timestamp": 990
-      },
-      {
-        "decimals": 14,
-        "price": "12345670000000",
-        "timestamp": 990
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 14,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 2,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 7,
+          "price": "1234567",
+          "timestamp": 990
+        },
+        {
+          "decimals": 14,
+          "price": "12345670000000",
+          "timestamp": 990
+        }
+      ]
+    },
     "expect": {
       "price": "12345670000000",
       "timestamp": 990
@@ -844,29 +898,31 @@
   },
   {
     "name": "output decimals differ from every source",
-    "out_decimals": 10,
-    "now": 1000,
-    "max_age": 300,
-    "min_sources": 2,
-    "max_deviation_bps": 100,
-    "policy": "median",
-    "sources": [
-      {
-        "decimals": 8,
-        "price": "12345678",
-        "timestamp": 990
-      },
-      {
-        "decimals": 6,
-        "price": "123457",
-        "timestamp": 990
-      },
-      {
-        "decimals": 18,
-        "price": "123456780000000000",
-        "timestamp": 985
-      }
-    ],
+    "request": {
+      "policy": "median",
+      "out_decimals": 10,
+      "now": 1000,
+      "max_age": 300,
+      "min_sources": 2,
+      "max_deviation_bps": 100,
+      "sources": [
+        {
+          "decimals": 8,
+          "price": "12345678",
+          "timestamp": 990
+        },
+        {
+          "decimals": 6,
+          "price": "123457",
+          "timestamp": 990
+        },
+        {
+          "decimals": 18,
+          "price": "123456780000000000",
+          "timestamp": 985
+        }
+      ]
+    },
     "expect": {
       "price": "1234567800",
       "timestamp": 985

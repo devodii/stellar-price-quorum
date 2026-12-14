@@ -1,6 +1,8 @@
 #![no_std]
 
+#[cfg(feature = "serde")]
+extern crate alloc;
+
 mod generated;
 
 pub use generated::*;
-pub use quorum_sep40::{Asset, PriceData};

@@ -12,10 +12,10 @@
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "demo": "pnpm --filter price-quorum demo",
-    "verify:artifacts": "bash scripts/build-contracts.sh --verify",
+    "verify:artifacts": "bash scripts/build-artifacts.sh --verify",
     "export-presets": "tsx scripts/export-presets.ts",
     "format": "prettier --write \"packages/**/*.ts\" \"scripts/**/*.ts\" \"registry/*.yaml\" \"*.json\"",
-    "codegen": "tsx scripts/codegen.ts"
+    "codegen": "tsx scripts/codegen/index.ts"
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "^0.99.0",
