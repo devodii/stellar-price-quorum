@@ -1,34 +1,39 @@
 import {
   ConfigError,
-  DEFAULT_MAX_AGE,
-  DEFAULT_MAX_DEVIATION_BPS,
   keyLabel,
   oraclesFor,
   usdBase,
-  type PolicyName,
   type ResolvedAsset,
   type ResolvedKey,
   type ResolvedSource,
 } from './registry.js';
 import { evaluate, type RawReading } from '@price-quorum/eval';
-import type { FailReason, Flag, Status } from '@price-quorum/types';
+import {
+  DEFAULT_DECIMALS,
+  DEFAULT_MAX_AGE,
+  DEFAULT_MAX_DEVIATION_BPS,
+  DEFAULT_MIN_SOURCES,
+  DEFAULT_POLICY,
+  FailReason,
+  Flag,
+  FLAG_INFORMATIONAL,
+  ReadState,
+  Status,
+  type Policy,
+} from '@price-quorum/types';
 import { readSep40, type Sep40Reading } from './oracle.js';
 import { latestLedgerTime, type RpcContext } from './rpc.js';
 import type { Network, Registry } from './schema.js';
 
 export type { Flag };
 
-export const INFORMATIONAL_FLAGS: ReadonlySet<Flag> = new Set([
-  'decimals_differ',
-  'resolution_differs',
-  'single_source',
-]);
+export const INFORMATIONAL_FLAGS: ReadonlySet<Flag> = new Set(FLAG_INFORMATIONAL);
 
 export interface CheckTarget {
   symbol: string;
   network: Network;
   outDecimals: number;
-  policy: PolicyName;
+  policy: Policy;
   minSources: number;
   maxAge: number;
   maxDeviationBps: number;
@@ -55,7 +60,7 @@ export interface CheckResult {
   network: Network;
   now: bigint;
   outDecimals: number;
-  policy: PolicyName;
+  policy: Policy;
   minSources: number;
   maxAge: number;
   maxDeviationBps: number;
@@ -105,9 +110,9 @@ export function defaultTarget(
   return {
     symbol,
     network,
-    outDecimals: options.outDecimals ?? 14,
-    policy: 'median',
-    minSources: Math.min(2, sources.length),
+    outDecimals: options.outDecimals ?? DEFAULT_DECIMALS,
+    policy: DEFAULT_POLICY,
+    minSources: Math.min(DEFAULT_MIN_SOURCES, sources.length),
     maxAge: options.maxAge ?? DEFAULT_MAX_AGE,
     maxDeviationBps: options.maxDeviationBps ?? DEFAULT_MAX_DEVIATION_BPS,
     sources,
@@ -116,10 +121,10 @@ export function defaultTarget(
 
 function toInput(r: Sep40Reading): RawReading {
   if (r.decimals === null || r.priceFailed) {
-    return { decimals: r.decimals ?? 0, price: null, timestamp: 0n, state: 'broken' };
+    return { decimals: r.decimals ?? 0, price: null, timestamp: 0n, state: ReadState.BROKEN };
   }
   if (r.price === null || r.timestamp === null) {
-    return { decimals: r.decimals, price: null, timestamp: 0n, state: 'missing' };
+    return { decimals: r.decimals, price: null, timestamp: 0n, state: ReadState.MISSING };
   }
   return { decimals: r.decimals, price: r.price, timestamp: r.timestamp };
 }
@@ -157,15 +162,17 @@ export function assemble(target: CheckTarget, raw: Sep40Reading[], now: bigint):
   });
   const flags = new Set<Flag>();
   for (const reading of readings) {
-    if (reading.status !== 'ok') flags.add(reading.status);
+    if (reading.status !== Status.OK) flags.add(reading.status);
   }
-  if (result.reason === 'insufficient') flags.add('insufficient_sources');
-  if (result.reason === 'diverged' || result.reason === 'overflow') flags.add('diverged');
-  if (target.sources.length === 1) flags.add('single_source');
+  if (result.reason === FailReason.INSUFFICIENT) flags.add(Flag.INSUFFICIENT_SOURCES);
+  if (result.reason === FailReason.DIVERGED || result.reason === FailReason.OVERFLOW) {
+    flags.add(Flag.DIVERGED);
+  }
+  if (target.sources.length === 1) flags.add(Flag.SINGLE_SOURCE);
   const decimals = new Set(readings.map((r) => r.decimals).filter((d) => d !== null));
   const resolutions = new Set(readings.map((r) => r.resolution).filter((d) => d !== null));
-  if (decimals.size > 1) flags.add('decimals_differ');
-  if (resolutions.size > 1) flags.add('resolution_differs');
+  if (decimals.size > 1) flags.add(Flag.DECIMALS_DIFFER);
+  if (resolutions.size > 1) flags.add(Flag.RESOLUTION_DIFFERS);
   return {
     asset: target.symbol,
     network: target.network,

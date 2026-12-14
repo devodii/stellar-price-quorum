@@ -1,6 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_MAX_AGE, DEFAULT_MAX_DEVIATION_BPS, MAX_SOURCES } from '@price-quorum/types';
+import {
+  DEFAULT_BASE_SYMBOL,
+  DEFAULT_DECIMALS,
+  DEFAULT_MAX_AGE,
+  DEFAULT_MAX_DEVIATION_BPS,
+  DEFAULT_MIN_SOURCES,
+  DEFAULT_POLICY,
+  DEFAULT_RESOLUTION,
+  MAX_SOURCES,
+  type Policy,
+} from '@price-quorum/types';
 import { parse } from 'yaml';
 import {
   formatZodError,
@@ -25,12 +35,10 @@ export interface ResolvedSource {
   key: ResolvedKey;
 }
 
-export type PolicyName = 'median' | 'first_healthy';
-
 export interface ResolvedAsset {
   symbol: string;
   routerKey: ResolvedKey;
-  policy: PolicyName;
+  policy: Policy;
   minSources: number;
   maxAge: number;
   maxDeviationBps: number;
@@ -45,8 +53,6 @@ export interface ResolvedConfig {
   router: string | null;
   assets: ResolvedAsset[];
 }
-
-export { DEFAULT_MAX_AGE, DEFAULT_MAX_DEVIATION_BPS, MAX_SOURCES };
 
 export function defaultRegistryPath(): string {
   return fileURLToPath(new URL('../../../registry/feeds.yaml', import.meta.url));
@@ -106,7 +112,7 @@ export function registryKey(
 }
 
 export function usdBase(): ResolvedKey {
-  return { kind: 'other', symbol: 'USD' };
+  return { kind: 'other', symbol: DEFAULT_BASE_SYMBOL };
 }
 
 export function oraclesFor(
@@ -197,7 +203,7 @@ export function resolveSource(
 export function resolveConfig(config: QuorumConfig, registry: Registry): ResolvedConfig {
   const network = config.network;
   const assets: ResolvedAsset[] = [];
-  const configuredBase = config.base ?? 'USD';
+  const configuredBase = config.base ?? DEFAULT_BASE_SYMBOL;
   let base: ResolvedKey;
   if (typeof configuredBase === 'string') {
     base = { kind: 'other', symbol: configuredBase };
@@ -226,7 +232,7 @@ export function resolveConfig(config: QuorumConfig, registry: Registry): Resolve
       }
       seen.add(id);
     }
-    const minSources = asset.min_sources ?? Math.min(2, sources.length);
+    const minSources = asset.min_sources ?? Math.min(DEFAULT_MIN_SOURCES, sources.length);
     if (minSources < 1 || minSources > sources.length) {
       throw new ConfigError(
         `${at}.min_sources: ${minSources} is out of range; use 1 to ${sources.length} (the number of sources)`,
@@ -241,7 +247,7 @@ export function resolveConfig(config: QuorumConfig, registry: Registry): Resolve
     assets.push({
       symbol,
       routerKey,
-      policy: asset.policy ?? 'median',
+      policy: asset.policy ?? DEFAULT_POLICY,
       minSources,
       maxAge: asset.max_age ?? DEFAULT_MAX_AGE,
       maxDeviationBps: asset.max_deviation_bps ?? DEFAULT_MAX_DEVIATION_BPS,
@@ -251,8 +257,8 @@ export function resolveConfig(config: QuorumConfig, registry: Registry): Resolve
   return {
     network,
     base,
-    decimals: config.decimals ?? 14,
-    resolution: config.resolution ?? 300,
+    decimals: config.decimals ?? DEFAULT_DECIMALS,
+    resolution: config.resolution ?? DEFAULT_RESOLUTION,
     router: config.router ?? null,
     assets,
   };

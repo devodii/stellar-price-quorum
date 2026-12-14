@@ -9,7 +9,8 @@ import {
   xdr,
 } from '@stellar/stellar-sdk';
 import { keyToScVal } from './oracle.js';
-import type { PolicyName, ResolvedAsset, ResolvedKey } from './registry.js';
+import { POLICY_VARIANT, type Policy } from '@price-quorum/types';
+import type { ResolvedAsset, ResolvedKey } from './registry.js';
 import { FRIENDBOT_URL, NetworkError, SimulationError, sleep, type RpcContext } from './rpc.js';
 
 export const WASM_FILES = {
@@ -41,8 +42,8 @@ export const scvI128 = (n: bigint) => nativeToScVal(n, { type: 'i128' });
 export const scvAddress = (a: string) => new Address(a).toScVal();
 export const scvBool = (b: boolean) => xdr.ScVal.scvBool(b);
 
-export function policyToScVal(policy: PolicyName): xdr.ScVal {
-  return xdr.ScVal.scvVec([symbol(policy === 'median' ? 'Median' : 'FirstHealthy')]);
+export function policyToScVal(policy: Policy): xdr.ScVal {
+  return xdr.ScVal.scvVec([symbol(POLICY_VARIANT[policy])]);
 }
 
 export interface RouterSourceInput {
@@ -56,7 +57,7 @@ export interface RouterAssetConfigInput {
   minSources: number;
   maxAge: number;
   maxDeviationBps: number;
-  policy: PolicyName;
+  policy: Policy;
 }
 
 export function assetConfigToScVal(config: RouterAssetConfigInput): xdr.ScVal {

@@ -1,3 +1,4 @@
+import { Network } from '@price-quorum/types';
 import { keyLabel, oracleBase } from './registry.js';
 import type { Registry } from './schema.js';
 
@@ -19,7 +20,7 @@ export function buildPresets(registry: Registry): Record<string, Preset> {
     const oracle = registry.oracles[oracleId];
     if (!oracle || !oracle.verified || oracle.decimals === null || oracle.resolution === null)
       continue;
-    const base = oracleBase(oracle, 'mainnet');
+    const base = oracleBase(oracle, Network.MAINNET);
     if (!base || base.kind !== 'other') continue;
     out[name] = {
       decimals: oracle.decimals,
