@@ -41,6 +41,34 @@ describe('quorum binary', () => {
     expect(stderr).toContain('quorum deploy needs a quorum.yaml');
   });
 
+  it('refuses every mock command on mainnet before doing anything', () => {
+    const mock = 'CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN';
+    const commands = [
+      ['mock', 'deploy'],
+      ['mock', 'set', 'XLM', '1', '--mock', mock],
+      ['mock', 'drop', 'XLM', '--mock', mock],
+      ['mock', 'break', 'on', '--mock', mock],
+      ['mock', 'mirror', 'XLM', '--mock', mock],
+    ];
+    for (const command of commands) {
+      const { status, stderr } = quorum(...command, '--network', 'mainnet');
+      expect(status, command.join(' ')).toBe(2);
+      expect(stderr, command.join(' ')).toContain('mock oracles only exist on testnet');
+    }
+  });
+
+  it('reports a missing --mock as a usage error', () => {
+    const { status, stderr } = quorum('mock', 'drop', 'XLM');
+    expect(status).toBe(2);
+    expect(stderr).toContain("required option '--mock <address>'");
+  });
+
+  it('lists the mock subcommands', () => {
+    const { stdout } = quorum('mock', '--help');
+    for (const command of ['deploy', 'set', 'drop', 'break', 'mirror'])
+      expect(stdout).toContain(command);
+  });
+
   it('refuses to run the demo on mainnet', () => {
     const { status, stderr } = quorum('demo', '--network', 'mainnet');
     expect(status).toBe(2);

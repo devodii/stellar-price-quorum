@@ -4,7 +4,9 @@ import { CliError } from '../src/errors.js';
 import {
   loadContext,
   parseNetwork,
+  parseWholeNumber,
   requireResolved,
+  requireTestnet,
   resolveLoaded,
   rpcFor,
 } from '../src/options.js';
@@ -69,5 +71,29 @@ describe('resolved config', () => {
 describe('rpcFor', () => {
   it('uses the override url when one is given', () => {
     expect(rpcFor(Network.TESTNET, { rpc: 'http://localhost:9' }).url).toBe('http://localhost:9');
+  });
+});
+
+describe('parseWholeNumber', () => {
+  it('accepts whole numbers inside the bounds', () => {
+    expect(parseWholeNumber('0', 'n', 0)).toBe(0);
+    expect(parseWholeNumber('38', 'n', 0, 38)).toBe(38);
+  });
+
+  it.each(['-1', '1.5', 'abc', '', '39', '1e2'])('rejects %j', (value) => {
+    expect(() => parseWholeNumber(value, '--decimals', 0, 38)).toThrow(
+      /--decimals must be a whole number from 0 to 38/,
+    );
+  });
+});
+
+describe('requireTestnet', () => {
+  it('lets testnet and an unset network through and refuses mainnet', () => {
+    vi.stubEnv('QUORUM_NETWORK', '');
+    expect(() => requireTestnet({})).not.toThrow();
+    expect(() => requireTestnet({ network: 'testnet' })).not.toThrow();
+    expect(() => requireTestnet({ network: 'mainnet' })).toThrow(/refusing to run on mainnet/);
+    vi.stubEnv('QUORUM_NETWORK', 'mainnet');
+    expect(() => requireTestnet({})).toThrow(/refusing to run on mainnet/);
   });
 });

@@ -70,3 +70,26 @@ export function requireResolved(loaded: Loaded, command: string): ResolvedConfig
 export function rpcFor(network: Network, options: GlobalOptions): RpcContext {
   return getServer(network, options.rpc ? { url: options.rpc } : {});
 }
+
+export function parseWholeNumber(
+  value: string,
+  name: string,
+  min: number,
+  max = Number.MAX_SAFE_INTEGER,
+): number {
+  const parsed = Number(value);
+  if (!/^\d+$/.test(value) || parsed < min || parsed > max) {
+    throw new CliError(`${name} must be a whole number from ${min} to ${max}, got "${value}"`);
+  }
+  return parsed;
+}
+
+export function requireTestnet(options: GlobalOptions): void {
+  const requested =
+    parseNetwork(options.network) ?? parseNetwork(process.env['QUORUM_NETWORK'] || undefined);
+  if (requested !== undefined && requested !== Network.TESTNET) {
+    throw new CliError(
+      `mock oracles only exist on ${Network.TESTNET}, refusing to run on ${requested}`,
+    );
+  }
+}
