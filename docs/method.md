@@ -1,6 +1,6 @@
 ---
 title: Census method and limits
-nav_order: 10
+nav_order: 12
 ---
 
 # Method and limits of the census

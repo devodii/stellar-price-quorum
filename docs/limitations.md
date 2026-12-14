@@ -1,6 +1,6 @@
 ---
 title: Status and limitations
-nav_order: 13
+nav_order: 10
 ---
 
 # Status and limitations

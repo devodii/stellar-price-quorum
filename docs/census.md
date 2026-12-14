@@ -1,6 +1,6 @@
 ---
 title: The census
-nav_order: 9
+nav_order: 11
 ---
 
 # Census of Soroban repos that read a price oracle
