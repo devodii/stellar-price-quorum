@@ -1,0 +1,14 @@
+{
+  "reflector": {
+    "decimals": 14,
+    "resolution": 300,
+    "base": "USD",
+    "source": "https://developers.stellar.org/docs/data/oracles/oracle-providers"
+  },
+  "redstone": {
+    "decimals": 8,
+    "resolution": 43200,
+    "base": "USD",
+    "source": "https://developers.stellar.org/docs/data/oracles/oracle-providers"
+  }
+}
