@@ -1,0 +1,110 @@
+version: 1
+updated: 2026-12-14
+oracles:
+  reflector-cex:
+    name: Reflector (external exchanges)
+    kind: sep40
+    base: { other: USD }
+    decimals: 14
+    resolution: 300
+    source: https://developers.stellar.org/docs/data/oracles/oracle-providers
+    verified: true
+    contracts:
+      mainnet: CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN
+      testnet: CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63
+  reflector-dex:
+    name: Reflector (Stellar DEX)
+    kind: sep40
+    base:
+      stellar:
+        mainnet: CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75
+        testnet: CA2E53VHFZ6YSWQIEIPBXJQGT6VW3VKWWZO555XKRQXYJ63GEBJJGHY7
+    decimals: 14
+    resolution: 300
+    source: https://developers.stellar.org/docs/data/oracles/oracle-providers
+    verified: true
+    contracts:
+      mainnet: CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M
+      testnet: CAVLP5DH2GJPZMVO7IJY4CVOD5MWEFTJFVPD2YY2FQXOQHRGHK4D6HLP
+  reflector-fx:
+    name: Reflector (fiat exchange rates)
+    kind: sep40
+    base: { other: USD }
+    decimals: 14
+    resolution: 300
+    source: https://developers.stellar.org/docs/data/oracles/oracle-providers
+    verified: true
+    contracts:
+      mainnet: CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC
+      testnet: CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W
+  redstone:
+    name: RedStone (SEP-40 contract)
+    kind: sep40
+    base: { other: USD }
+    decimals: 8
+    resolution: 43200
+    source: https://developers.stellar.org/docs/data/oracles/oracle-providers
+    verified: true
+    contracts:
+      mainnet: CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF
+      testnet: null
+assets:
+  XLM:
+    name: Stellar Lumens
+    stellar_contract:
+      mainnet: CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA
+      testnet: CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC
+    keys:
+      reflector-cex: { other: XLM }
+      reflector-dex:
+        stellar:
+          mainnet: CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA
+          testnet: null
+      redstone:
+        stellar:
+          mainnet: CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA
+          testnet: null
+  USDC:
+    name: USD Coin
+    stellar_contract:
+      mainnet: CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75
+      testnet: null
+    keys:
+      reflector-cex: { other: USDC }
+      reflector-dex:
+        stellar:
+          mainnet: CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75
+          testnet: null
+      redstone:
+        stellar:
+          mainnet: CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75
+          testnet: null
+  BTC:
+    name: Bitcoin
+    stellar_contract:
+      mainnet: null
+      testnet: null
+    keys:
+      reflector-cex: { other: BTC }
+  ETH:
+    name: Ether
+    stellar_contract:
+      mainnet: null
+      testnet: null
+    keys:
+      reflector-cex: { other: ETH }
+  EURC:
+    name: Euro Coin
+    stellar_contract:
+      mainnet: CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV
+      testnet: null
+    keys:
+      reflector-cex: { other: EURC }
+      reflector-dex:
+        stellar:
+          mainnet: CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV
+          testnet: null
+      redstone:
+        stellar:
+          mainnet: CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV
+          testnet: null
