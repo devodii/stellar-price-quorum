@@ -5,84 +5,18 @@ info:
   description: >-
     Single source of truth for the data shapes shared by the Soroban contracts,
     the TypeScript packages and the registry, config and fixture files.
-    Rust types are emitted by scripts/codegen.ts and TypeScript types and zod
-    schemas by @hey-api/openapi-ts. Run pnpm codegen after editing this file.
+    TypeScript types and zod schemas are generated from it by @hey-api/openapi-ts,
+    run pnpm codegen after editing. The contract types in crates/types mirror the
+    Router* schemas and are written by hand.
 paths: {}
-x-quorum-constants:
-  MAX_SOURCES:
-    value: 5
-    type: u32
-    description: Most sources a router asset can aggregate.
-  FUTURE_TOLERANCE:
-    value: 60
-    type: u64
-    description: Seconds a source timestamp may lead the ledger clock before it counts as Future.
-  DEFAULT_MAX_AGE:
-    value: 600
-    type: u64
-    description: Default staleness limit in seconds for quorum.yaml and quorum check.
-  DEFAULT_MAX_DEVIATION_BPS:
-    value: 100
-    type: u32
-    description: Default allowed spread between healthy sources, in basis points.
-  BPS_SCALE:
-    value: 10000
-    type: u32
-    description: Basis points in one whole, and the largest allowed max_deviation_bps.
-  DEFAULT_POLICY:
-    value: median
-    type: Policy
-    description: Policy used when quorum.yaml does not name one.
-  DEFAULT_MIN_SOURCES:
-    value: 2
-    type: u32
-    description: Healthy sources required when quorum.yaml names no min_sources and has at least two sources.
-  DEFAULT_DECIMALS:
-    value: 14
-    type: u32
-    description: Router price decimals when quorum.yaml does not set decimals.
-  DEFAULT_RESOLUTION:
-    value: 300
-    type: u32
-    description: Router resolution in seconds when quorum.yaml does not set resolution.
-  DEFAULT_BASE_SYMBOL:
-    value: USD
-    type: str
-    description: Base asset symbol when quorum.yaml does not set base.
-  TTL_THRESHOLD:
-    value: 120960
-    type: u32
-    description: Ledgers (about 7 days) below which a contract bumps its storage lifetime.
-  TTL_EXTEND_TO:
-    value: 518400
-    type: u32
-    description: Ledgers (about 30 days) a storage lifetime is extended to when it is bumped.
-  MOCK_MAX_RECORDS:
-    value: 32
-    type: u32
-    description: Most price records the mock oracle keeps for one asset.
-  EVENT_NAMESPACE:
-    value: quorum
-    type: str
-    description: First topic of every event the router emits.
-  EVENT_DIVERGED:
-    value: diverged
-    type: str
-    description: Second topic of the event emitted when healthy sources disagree.
-  EVENT_INSUFFICIENT:
-    value: insuff
-    type: str
-    description: Second topic of the event emitted when too few sources are healthy.
 components:
   schemas:
     Network:
       type: string
       enum: [mainnet, testnet]
-      x-enum-varnames: [Mainnet, Testnet]
     SnapshotNetwork:
       type: string
       enum: [mainnet, testnet, sample]
-      x-enum-varnames: [Mainnet, Testnet, Sample]
     ContractId:
       type: string
       pattern: '^C[A-Z2-7]{55}$'
@@ -125,19 +59,13 @@ components:
     Policy:
       type: string
       enum: [median, first_healthy]
-      x-enum-varnames: [Median, FirstHealthy]
-      x-soroban: contracttype
       description: How healthy readings are combined.
     Status:
       type: string
       enum: [ok, stale, missing, non_positive, future, failed]
-      x-enum-varnames: [Ok, Stale, Missing, NonPositive, Future, Failed]
-      x-soroban: contracttype
       description: Health of one source reading.
     Flag:
       type: string
-      x-subsets:
-        informational: [decimals_differ, resolution_differs, single_source]
       enum:
         - stale
         - missing
@@ -149,22 +77,9 @@ components:
         - single_source
         - decimals_differ
         - resolution_differs
-      x-enum-varnames:
-        - Stale
-        - Missing
-        - NonPositive
-        - Future
-        - Failed
-        - Diverged
-        - InsufficientSources
-        - SingleSource
-        - DecimalsDiffer
-        - ResolutionDiffers
     Outcome:
       type: string
       enum: [ok, insufficient, diverged]
-      x-enum-varnames: [Ok, Insufficient, Diverged]
-      x-rust: enum
       description: Why a quorum read returned or withheld a price.
     RouterError:
       type: integer
@@ -176,43 +91,37 @@ components:
         - BaseMismatch
         - SourceUnreachable
         - AssetNotConfigured
-      x-soroban: contracterror
     RouterSource:
       type: object
       additionalProperties: false
       required: [oracle, asset, decimals]
-      x-soroban: contracttype
-      x-rust-name: Source
       properties:
-        oracle: { $ref: '#/components/schemas/ContractId', x-rust-type: Address }
-        asset: { $ref: '#/components/schemas/AssetKey', x-rust-type: 'quorum_sep40::Asset' }
-        decimals: { type: integer, minimum: 0, maximum: 38, x-rust-type: u32 }
+        oracle: { $ref: '#/components/schemas/ContractId' }
+        asset: { $ref: '#/components/schemas/AssetKey' }
+        decimals: { type: integer, minimum: 0, maximum: 38 }
     RouterAssetConfig:
       type: object
       additionalProperties: false
       required: [sources, min_sources, max_age, max_deviation_bps, policy]
-      x-soroban: contracttype
-      x-rust-name: AssetConfig
       properties:
         sources:
           type: array
           minItems: 1
           maxItems: 5
           items: { $ref: '#/components/schemas/RouterSource' }
-        min_sources: { type: integer, minimum: 1, x-rust-type: u32 }
-        max_age: { type: integer, minimum: 1, x-rust-type: u64 }
-        max_deviation_bps: { type: integer, minimum: 1, maximum: 10000, x-rust-type: u32 }
+        min_sources: { type: integer, minimum: 1 }
+        max_age: { type: integer, minimum: 1 }
+        max_deviation_bps: { type: integer, minimum: 1, maximum: 10000 }
         policy: { $ref: '#/components/schemas/Policy' }
     SourceReading:
       type: object
       additionalProperties: false
       required: [oracle, status, price, timestamp]
-      x-soroban: contracttype
       properties:
-        oracle: { $ref: '#/components/schemas/ContractId', x-rust-type: Address }
+        oracle: { $ref: '#/components/schemas/ContractId' }
         status: { $ref: '#/components/schemas/Status' }
-        price: { $ref: '#/components/schemas/Int128String', x-rust-type: i128 }
-        timestamp: { type: integer, minimum: 0, x-rust-type: u64 }
+        price: { $ref: '#/components/schemas/Int128String' }
+        timestamp: { type: integer, minimum: 0 }
     SourceSpec:
       type: object
       additionalProperties: false
@@ -326,7 +235,6 @@ components:
       type: string
       description: A source that returned nothing or trapped instead of a price.
       enum: [missing, broken]
-      x-enum-varnames: [Missing, Broken]
     RawReading:
       type: object
       additionalProperties: false
@@ -416,7 +324,6 @@ components:
       type: string
       description: A failure the testkit can put an oracle into.
       enum: [stale, missing, zero, diverged, broken]
-      x-enum-varnames: [Stale, Missing, Zero, Diverged, Broken]
     ListFeedsInput:
       type: object
       additionalProperties: false

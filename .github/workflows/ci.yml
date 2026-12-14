@@ -33,8 +33,9 @@ jobs:
         run: |
           curl -sL "https://github.com/stellar/stellar-cli/releases/download/v${STELLAR_CLI_VERSION}/stellar-cli-${STELLAR_CLI_VERSION}-x86_64-unknown-linux-gnu.tar.gz" | tar xz -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - uses: pnpm/action-setup@v4
       - name: Committed artifacts match a fresh build
-        run: scripts/build-artifacts.sh --verify
+        run: pnpm artifacts:verify
 
   typescript:
     runs-on: ubuntu-latest
@@ -50,7 +51,7 @@ jobs:
       - name: Generated types are up to date
         run: |
           pnpm codegen
-          git diff --exit-code -- crates/types packages/types
+          git diff --exit-code -- packages/types
       - name: Build
         run: pnpm build
       - name: Test

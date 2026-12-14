@@ -35,7 +35,7 @@ Entries below were verified on 2026-12-14 by calling the live contracts through 
 
 - ASSUMPTION: `soroban-sdk` 30.0.0 matches protocol 30, which both networks run (`getVersionInfo` on testnet, Horizon root on both). `sep-40-oracle` 1.4.0 depends on `soroban-sdk` 25, so its types cannot be reused. `quorum-sep40` defines the identical `Asset`, `PriceData` and `PriceFeedClient`.
 - Building contracts needs stellar-cli 30 or newer (`soroban-sdk` refuses older). 
-- The Rust toolchain is pinned to 1.98.1 so `artifacts/` hashes are reproducible. `scripts/build-artifacts.sh --verify` rebuilds from a clean temp directory and compares hashes. It passed from a second checkout path on macOS and in CI on Linux.
+- The Rust toolchain is pinned to 1.98.1 so `artifacts/` hashes are reproducible. `pnpm artifacts:verify` rebuilds and fails on any difference from the committed files. It passed from a second checkout path on macOS and in CI on Linux.
 - Reflector `prices(asset, N)` returns `N + 1` records. The mock returns exactly `N`, as SEP-40 reads, and returns newest first like Reflector. No code in this repo calls `prices` on a real oracle.
 - Hardening beyond the plan: a price that scales to zero or less after normalisation is `NonPositive` (the plan only checked the raw price), because a zero minimum would otherwise divide by zero in the spread calculation. Spread arithmetic overflow withholds the price as `Diverged`. The even count median is `a + (b - a) / 2`, equal to `(a + b) / 2` without overflow. Spread is truncated to whole basis points.
 - With the median policy any disagreement beyond the threshold among healthy sources returns `None`, even when one source is the outlier. Outlier rejection is future work.

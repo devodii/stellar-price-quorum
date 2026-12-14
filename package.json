@@ -12,10 +12,11 @@
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "demo": "pnpm --filter price-quorum demo",
-    "verify:artifacts": "bash scripts/build-artifacts.sh --verify",
-    "export-presets": "tsx scripts/export-presets.ts",
-    "format": "prettier --write \"packages/**/*.ts\" \"scripts/**/*.ts\" \"registry/*.yaml\" \"*.json\"",
-    "codegen": "tsx scripts/codegen/index.ts"
+    "quorum": "tsx packages/cli/src/bin.ts",
+    "codegen": "openapi-ts",
+    "artifacts": "stellar contract build && mkdir -p artifacts && cp target/wasm32v1-none/release/quorum_*.wasm artifacts/ && (cd artifacts && shasum -a 256 *.wasm > SHA256SUMS)",
+    "artifacts:verify": "pnpm artifacts && git diff --exit-code artifacts",
+    "format": "prettier --write \"packages/**/*.ts\" \"registry/*.yaml\" \"*.json\""
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "^0.99.0",

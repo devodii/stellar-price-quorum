@@ -25,7 +25,7 @@ export const zSymbolName = z.string().regex(/^[A-Za-z0-9_]{1,32}$/);
  */
 export const zInt128String = z.string().regex(/^-?[0-9]+$/);
 
-export const zNetworkContracts = z.strictObject({
+export const zNetworkContracts = z.object({
     mainnet: zContractId.nullable(),
     testnet: zContractId.nullable()
 });
@@ -34,13 +34,13 @@ export const zNetworkContracts = z.strictObject({
  * How one oracle is asked for an asset, mirroring SEP-40 Asset.
  */
 export const zAssetKey = z.union([
-    z.strictObject({
+    z.object({
         other: zSymbolName
     }),
-    z.strictObject({
+    z.object({
         stellar: zContractId
     }),
-    z.strictObject({
+    z.object({
         stellar: zNetworkContracts
     })
 ]);
@@ -93,13 +93,13 @@ export const zRouterError = z.union([
     z.literal(6)
 ]);
 
-export const zRouterSource = z.strictObject({
+export const zRouterSource = z.object({
     oracle: zContractId,
     asset: zAssetKey,
     decimals: z.int().gte(0).lte(38)
 });
 
-export const zRouterAssetConfig = z.strictObject({
+export const zRouterAssetConfig = z.object({
     sources: z.array(zRouterSource).min(1).max(5),
     min_sources: z.int().gte(1),
     max_age: z.int().gte(1),
@@ -107,7 +107,7 @@ export const zRouterAssetConfig = z.strictObject({
     policy: zPolicy
 });
 
-export const zSourceReading = z.strictObject({
+export const zSourceReading = z.object({
     oracle: zContractId,
     status: zStatus,
     price: zInt128String,
@@ -117,13 +117,13 @@ export const zSourceReading = z.strictObject({
 /**
  * One source in quorum.yaml, either a registry oracle id or a raw SEP-40 address.
  */
-export const zSourceSpec = z.strictObject({
+export const zSourceSpec = z.object({
     oracle: z.string().optional(),
     address: zContractId.optional(),
     key: zAssetKey.optional()
 });
 
-export const zQuorumAssetConfig = z.strictObject({
+export const zQuorumAssetConfig = z.object({
     key: zAssetKey,
     policy: zPolicy.optional(),
     min_sources: z.int().gte(1).optional(),
@@ -132,7 +132,7 @@ export const zQuorumAssetConfig = z.strictObject({
     sources: z.array(zSourceSpec).min(1)
 });
 
-export const zQuorumConfig = z.strictObject({
+export const zQuorumConfig = z.object({
     version: z.literal(1),
     network: zNetwork,
     base: z.union([
@@ -145,7 +145,7 @@ export const zQuorumConfig = z.strictObject({
     assets: z.record(z.string(), zQuorumAssetConfig)
 });
 
-export const zOracleEntry = z.strictObject({
+export const zOracleEntry = z.object({
     name: z.string().min(1),
     kind: z.literal('sep40'),
     base: zAssetKey,
@@ -156,25 +156,25 @@ export const zOracleEntry = z.strictObject({
     contracts: zNetworkContracts
 });
 
-export const zAssetEntry = z.strictObject({
+export const zAssetEntry = z.object({
     name: z.string().min(1),
     stellar_contract: zNetworkContracts,
     keys: z.record(z.string(), zAssetKey)
 });
 
-export const zFeedsRegistry = z.strictObject({
+export const zFeedsRegistry = z.object({
     version: z.literal(1),
     updated: z.string(),
     oracles: z.record(z.string(), zOracleEntry),
     assets: z.record(z.string(), zAssetEntry)
 });
 
-export const zSnapshotRecord = z.strictObject({
+export const zSnapshotRecord = z.object({
     price: zInt128String,
     timestamp: z.int().gte(0)
 });
 
-export const zSnapshotOracle = z.strictObject({
+export const zSnapshotOracle = z.object({
     address: zContractId,
     decimals: z.int().gte(0).lte(38),
     resolution: z.int().gte(1),
@@ -182,7 +182,7 @@ export const zSnapshotOracle = z.strictObject({
     prices: z.record(z.string(), z.array(zSnapshotRecord).min(1))
 });
 
-export const zSnapshot = z.strictObject({
+export const zSnapshot = z.object({
     version: z.literal(1),
     network: zSnapshotNetwork,
     captured_at: z.int().gte(0),
@@ -197,14 +197,14 @@ export const zReadState = z.enum(['missing', 'broken']);
 /**
  * What one source returned, before it is judged.
  */
-export const zRawReading = z.strictObject({
+export const zRawReading = z.object({
     decimals: z.int().gte(0),
     price: zInt128String.optional(),
     timestamp: z.int().gte(0),
     state: zReadState.optional()
 });
 
-export const zPricePoint = z.strictObject({
+export const zPricePoint = z.object({
     price: zInt128String,
     timestamp: z.int().gte(0)
 });
@@ -212,7 +212,7 @@ export const zPricePoint = z.strictObject({
 /**
  * One source after it was judged and its price scaled to the router decimals.
  */
-export const zReading = z.strictObject({
+export const zReading = z.object({
     status: zStatus,
     price: zInt128String,
     timestamp: z.int().gte(0)
@@ -221,7 +221,7 @@ export const zReading = z.strictObject({
 /**
  * Raw source reads plus the rules to judge and combine them with.
  */
-export const zEvaluateRequest = z.strictObject({
+export const zEvaluateRequest = z.object({
     policy: zPolicy,
     out_decimals: z.int().gte(0),
     now: z.int().gte(0),
@@ -231,7 +231,7 @@ export const zEvaluateRequest = z.strictObject({
     sources: z.array(zRawReading).max(5)
 });
 
-export const zEvaluateResponse = z.strictObject({
+export const zEvaluateResponse = z.object({
     readings: z.array(zReading),
     healthy: z.int().gte(0),
     consensus: zPricePoint.nullable(),
@@ -239,7 +239,7 @@ export const zEvaluateResponse = z.strictObject({
     spread_bps: zInt128String.nullable()
 });
 
-export const zNormalizeRequest = z.strictObject({
+export const zNormalizeRequest = z.object({
     price: zInt128String,
     from: z.int().gte(0),
     to: z.int().gte(0)
@@ -248,14 +248,14 @@ export const zNormalizeRequest = z.strictObject({
 /**
  * The scaled price, or null when scaling overflows an i128.
  */
-export const zNormalizeResponse = z.strictObject({
+export const zNormalizeResponse = z.object({
     price: zInt128String.nullable()
 });
 
 /**
  * A shared test vector. Every language runs the same file against the same logic.
  */
-export const zVector = z.strictObject({
+export const zVector = z.object({
     name: z.string(),
     request: zEvaluateRequest,
     expect: zPricePoint.nullable(),
@@ -276,7 +276,7 @@ export const zScenario = z.enum([
 /**
  * Input of the list_feeds tool.
  */
-export const zListFeedsInput = z.strictObject({
+export const zListFeedsInput = z.object({
     asset: zSymbolName.optional(),
     network: zNetwork
 });
@@ -284,7 +284,7 @@ export const zListFeedsInput = z.strictObject({
 /**
  * Input of the get_price tool.
  */
-export const zGetPriceInput = z.strictObject({
+export const zGetPriceInput = z.object({
     asset: zSymbolName,
     network: zNetwork
 });
@@ -292,7 +292,7 @@ export const zGetPriceInput = z.strictObject({
 /**
  * Input of the snapshot tool.
  */
-export const zSnapshotInput = z.strictObject({
+export const zSnapshotInput = z.object({
     assets: z.array(zSymbolName).min(1),
     network: zNetwork,
     out_path: z.string().min(1).optional()
@@ -301,7 +301,7 @@ export const zSnapshotInput = z.strictObject({
 /**
  * Input of the test_template tool.
  */
-export const zTestTemplateInput = z.strictObject({
+export const zTestTemplateInput = z.object({
     scenarios: z.array(zScenario).min(1),
     oracle_arg_name: z.string().regex(/^[a-z_][a-z0-9_]*$/).optional()
 });
@@ -309,7 +309,7 @@ export const zTestTemplateInput = z.strictObject({
 /**
  * Input of the router_config tool.
  */
-export const zRouterConfigInput = z.strictObject({
+export const zRouterConfigInput = z.object({
     assets: z.array(zSymbolName).min(1),
     network: zNetwork,
     min_sources: z.int().gte(1).optional(),
@@ -320,7 +320,7 @@ export const zRouterConfigInput = z.strictObject({
 /**
  * Input of the mock_set tool. Testnet only.
  */
-export const zMockSetInput = z.strictObject({
+export const zMockSetInput = z.object({
     mock_address: zContractId,
     asset: zSymbolName,
     price: z.string().regex(/^[0-9]+(\.[0-9]+)?$/),

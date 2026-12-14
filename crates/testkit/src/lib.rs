@@ -2,7 +2,6 @@ mod decimal;
 mod snapshot;
 
 use quorum_mock_oracle::{MockOracle as MockContract, MockOracleClient};
-use serde::Deserialize;
 use soroban_sdk::{
     testutils::{Address as _, Ledger as _, MockAuth, MockAuthInvoke},
     Address, Env, IntoVal, Symbol,
@@ -13,7 +12,6 @@ pub use quorum_sep40::{Asset, PriceData};
 use quorum_types::{BPS_SCALE, DEFAULT_BASE_SYMBOL};
 pub use snapshot::{Snapshot, SnapshotOracle, SnapshotRecord};
 
-const PRESETS: &str = include_str!("../presets.json");
 const LEDGER_TIME_ZERO: &str = "ledger time is 0, call snapshot.apply_time(&env) before loading";
 
 #[derive(Clone)]
@@ -21,13 +19,6 @@ pub struct OracleConfig {
     pub decimals: u32,
     pub resolution: u32,
     pub base: Asset,
-}
-
-#[derive(Deserialize)]
-struct Preset {
-    decimals: u32,
-    resolution: u32,
-    base: String,
 }
 
 #[derive(Clone)]
@@ -54,16 +45,14 @@ pub fn advance_time(env: &Env, seconds: u64) {
     );
 }
 
-fn preset(env: &Env, name: &str) -> OracleConfig {
-    let all: std::collections::BTreeMap<String, Preset> =
-        serde_json::from_str(PRESETS).expect("presets.json is malformed");
-    let p = all
-        .get(name)
-        .unwrap_or_else(|| panic!("no verified preset named {name:?}"));
+const REFLECTOR: (u32, u32) = (14, 300);
+const REDSTONE: (u32, u32) = (8, 43_200);
+
+fn preset(env: &Env, (decimals, resolution): (u32, u32)) -> OracleConfig {
     OracleConfig {
-        decimals: p.decimals,
-        resolution: p.resolution,
-        base: sym(env, &p.base),
+        decimals,
+        resolution,
+        base: sym(env, DEFAULT_BASE_SYMBOL),
     }
 }
 
@@ -88,11 +77,11 @@ impl MockOracle {
     }
 
     pub fn reflector(env: &Env) -> Self {
-        Self::new(env, preset(env, "reflector"))
+        Self::new(env, preset(env, REFLECTOR))
     }
 
     pub fn redstone(env: &Env) -> Self {
-        Self::new(env, preset(env, "redstone"))
+        Self::new(env, preset(env, REDSTONE))
     }
 
     pub fn custom(env: &Env, decimals: u32, resolution: u32) -> Self {

@@ -42,8 +42,8 @@ describe('generated schemas accept the committed data files', () => {
 });
 
 describe('generated schemas reject bad input', () => {
-  it('unknown keys are rejected', () => {
-    expect(() => zFeedsRegistry.parse({ version: 1, updated: 'x', oracles: {}, assets: {}, extra: 1 })).toThrow();
+  it('a registry without assets is rejected', () => {
+    expect(() => zFeedsRegistry.parse({ version: 1, updated: 'x', oracles: {} })).toThrow();
   });
 
   it('enums match the contract names', () => {

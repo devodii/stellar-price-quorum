@@ -4,28 +4,13 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
-export const Network = { /**
-     * Mainnet
-     */
-    MAINNET: 'mainnet', /**
-     * Testnet
-     */
-    TESTNET: 'testnet' } as const;
+export const Network = { MAINNET: 'mainnet', TESTNET: 'testnet' } as const;
 
 export type Network = typeof Network[keyof typeof Network];
 
 export const SnapshotNetwork = {
-    /**
-     * Mainnet
-     */
     MAINNET: 'mainnet',
-    /**
-     * Testnet
-     */
     TESTNET: 'testnet',
-    /**
-     * Sample
-     */
     SAMPLE: 'sample'
 } as const;
 
@@ -65,13 +50,7 @@ export type AssetKey = {
 /**
  * How healthy readings are combined.
  */
-export const Policy = { /**
-     * Median
-     */
-    MEDIAN: 'median', /**
-     * FirstHealthy
-     */
-    FIRST_HEALTHY: 'first_healthy' } as const;
+export const Policy = { MEDIAN: 'median', FIRST_HEALTHY: 'first_healthy' } as const;
 
 /**
  * How healthy readings are combined.
@@ -82,29 +61,11 @@ export type Policy = typeof Policy[keyof typeof Policy];
  * Health of one source reading.
  */
 export const Status = {
-    /**
-     * Ok
-     */
     OK: 'ok',
-    /**
-     * Stale
-     */
     STALE: 'stale',
-    /**
-     * Missing
-     */
     MISSING: 'missing',
-    /**
-     * NonPositive
-     */
     NON_POSITIVE: 'non_positive',
-    /**
-     * Future
-     */
     FUTURE: 'future',
-    /**
-     * Failed
-     */
     FAILED: 'failed'
 } as const;
 
@@ -114,45 +75,15 @@ export const Status = {
 export type Status = typeof Status[keyof typeof Status];
 
 export const Flag = {
-    /**
-     * Stale
-     */
     STALE: 'stale',
-    /**
-     * Missing
-     */
     MISSING: 'missing',
-    /**
-     * NonPositive
-     */
     NON_POSITIVE: 'non_positive',
-    /**
-     * Future
-     */
     FUTURE: 'future',
-    /**
-     * Failed
-     */
     FAILED: 'failed',
-    /**
-     * Diverged
-     */
     DIVERGED: 'diverged',
-    /**
-     * InsufficientSources
-     */
     INSUFFICIENT_SOURCES: 'insufficient_sources',
-    /**
-     * SingleSource
-     */
     SINGLE_SOURCE: 'single_source',
-    /**
-     * DecimalsDiffer
-     */
     DECIMALS_DIFFER: 'decimals_differ',
-    /**
-     * ResolutionDiffers
-     */
     RESOLUTION_DIFFERS: 'resolution_differs'
 } as const;
 
@@ -162,17 +93,8 @@ export type Flag = typeof Flag[keyof typeof Flag];
  * Why a quorum read returned or withheld a price.
  */
 export const Outcome = {
-    /**
-     * Ok
-     */
     OK: 'ok',
-    /**
-     * Insufficient
-     */
     INSUFFICIENT: 'insufficient',
-    /**
-     * Diverged
-     */
     DIVERGED: 'diverged'
 } as const;
 
@@ -318,13 +240,7 @@ export type Snapshot = {
 /**
  * A source that returned nothing or trapped instead of a price.
  */
-export const ReadState = { /**
-     * Missing
-     */
-    MISSING: 'missing', /**
-     * Broken
-     */
-    BROKEN: 'broken' } as const;
+export const ReadState = { MISSING: 'missing', BROKEN: 'broken' } as const;
 
 /**
  * A source that returned nothing or trapped instead of a price.
@@ -403,25 +319,10 @@ export type Vector = {
  * A failure the testkit can put an oracle into.
  */
 export const Scenario = {
-    /**
-     * Stale
-     */
     STALE: 'stale',
-    /**
-     * Missing
-     */
     MISSING: 'missing',
-    /**
-     * Zero
-     */
     ZERO: 'zero',
-    /**
-     * Diverged
-     */
     DIVERGED: 'diverged',
-    /**
-     * Broken
-     */
     BROKEN: 'broken'
 } as const;
 
