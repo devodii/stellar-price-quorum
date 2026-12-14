@@ -1,3 +1,4 @@
+#!/usr/bin/env tsx
 import { Command } from 'commander';
 import { toCliError } from './errors.js';
 import type { GlobalOptions } from './options.js';

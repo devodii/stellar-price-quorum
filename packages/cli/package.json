@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "quorum": "./bin/quorum.mjs"
+    "quorum": "./src/bin.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",
