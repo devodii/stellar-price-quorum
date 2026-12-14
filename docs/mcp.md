@@ -5,35 +5,37 @@ nav_order: 6
 
 # MCP server
 
-A Model Context Protocol server for coding agents, built with `mcp-handler`. It serves streamable HTTP on `http://localhost:3333/mcp`.
+A Model Context Protocol server so your coding agent can look up verified oracles, read live prices and write oracle failure tests for your contract.
+
+## Connect
+
+A hosted server is available at:
 
 ```
-docker compose up mcp
+https://mcp-production-0b1d8e1c.up.railway.app/mcp
 ```
 
-or without Docker:
-
-```
-pnpm --filter @price-quorum/mcp start
-```
-
-Add it to an MCP client:
+Add it to your MCP client:
 
 ```json
 {
-  "price-quorum": { "url": "http://localhost:3333/mcp" }
+  "price-quorum": { "url": "https://mcp-production-0b1d8e1c.up.railway.app/mcp" }
 }
 ```
 
-A client that only speaks stdio can bridge with `npx mcp-remote http://localhost:3333/mcp`.
+A client that only speaks stdio can bridge with `npx mcp-remote <url>`.
 
-Tool inputs are validated with the schemas generated from the OpenAPI spec. No tool writes to mainnet and no tool deploys a router.
+To run your own, install `@price-quorum/mcp` and run `quorum-mcp`. It serves on `http://localhost:3333/mcp`, or on `PORT`.
 
-| Tool | Input | Returns |
+## Tools
+
+| Tool | Input | Result |
 |---|---|---|
-| `list_feeds` | `asset?`, `network` | Verified oracles with address, decimals, base, resolution and the key for the asset. Unverified entries are never returned |
-| `get_price` | `asset`, `network` | Each source's price, age and status, the spread in basis points and the consensus or the reason there is none |
-| `snapshot` | `assets[]`, `network`, `out_path?` | Writes a fixture file and returns its path and a summary |
-| `test_template` | `scenarios[]` from `stale`, `missing`, `zero`, `diverged`, `broken`; `oracle_arg_name?` | Rust test code using `quorum-testkit` for those scenarios |
-| `router_config` | `assets[]`, `network`, `min_sources?`, `max_age?`, `max_deviation_bps?` | A `quorum.yaml` as text |
-| `mock_set` | `mock_address`, `asset`, `price`, `age_seconds?` | The transaction hash. Testnet only and needs `QUORUM_SECRET_KEY` in the server's environment, otherwise it refuses |
+| `list_feeds` | `asset?`, `network` | Verified oracles with address, decimals, base, resolution and the key for the asset |
+| `get_price` | `asset`, `network` | Each oracle's price, age and status, the spread and the consensus |
+| `snapshot` | `assets[]`, `network` | A snapshot fixture as JSON, to save as `fixtures/snapshot.json` |
+| `test_template` | `scenarios[]` of `stale`, `missing`, `zero`, `diverged`, `broken`; `oracle_arg_name?` | Rust tests using the [testkit](testkit) |
+| `router_config` | `assets[]`, `network`, `min_sources?`, `max_age?`, `max_deviation_bps?` | A `quorum.yaml` for the [router](router) |
+| `mock_set` | `mock_address`, `asset`, `price`, `age_seconds?` | Sets a price on a testnet mock. Only works on a server you run with `QUORUM_SECRET_KEY` set |
+
+Nothing here writes to mainnet or deploys a router.

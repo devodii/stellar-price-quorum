@@ -1,23 +1,19 @@
 ---
-title: The router
-nav_order: 4
+title: Router
+nav_order: 3
 ---
 
-# The router
+# Router
 
-The router is a SEP-40 contract that reads several oracles for each asset, checks them against each other and exposes the same interface. A consumer that reads one oracle starts reading several by changing one address.
+The router is a SEP-40 contract that reads several oracles for each asset, checks them against each other and returns one price. A consumer that reads one oracle starts reading several by changing one address.
 
-## Configure it
+## Deploy it
 
-`quorum.yaml` describes the router. Sources are registry ids or raw SEP-40 addresses, and the registry knows each oracle's key for each asset.
+Describe the sources in `quorum.yaml`. A source is a registry id or a raw SEP-40 address.
 
 ```yaml
 version: 1
 network: mainnet
-base: USD
-decimals: 14
-resolution: 300
-router: null
 assets:
   XLM:
     key: { other: XLM }
@@ -30,48 +26,52 @@ assets:
       - oracle: redstone
 ```
 
-Deploy it with `quorum deploy`, which needs `QUORUM_SECRET_KEY`. It writes the router address back into `quorum.yaml`. Then point your contract at that address. On mainnet it prints a summary and requires `--yes`.
+```
+export QUORUM_SECRET_KEY=S...
+npx price-quorum deploy
+```
 
-## How a read works
+`deploy` uploads the router, configures every asset, writes the router address back into `quorum.yaml` and prints the transaction hashes. On mainnet it asks for `--yes`. Then give your contract the router address instead of the oracle address. Nothing else changes, because the router implements SEP-40.
 
-`lastprice(asset)` does this:
+[`quorum status`](cli#deploy-and-status) shows each source as the router sees it.
 
-1. Load the asset config. If there is none, return `None`.
-2. For each source, call the oracle with `try_lastprice`, so a trap in one oracle never traps the router. Judge the result:
+## Settings
+
+| Field | Meaning |
+|---|---|
+| `policy` | `median` (default) or `first_healthy` |
+| `min_sources` | Healthy sources needed before it answers, default 2 |
+| `max_age` | Seconds before a price counts as stale, default 600 |
+| `max_deviation_bps` | Largest spread between healthy sources, default 100 (1%) |
+| `sources` | One to five oracles |
+
+Mixed decimals are fine. Each price is scaled to the router's decimals.
+
+## How it decides
+
+For `lastprice(asset)` the router calls each source with `try_lastprice`, so one oracle trapping never traps the router, then judges each result:
 
 | Status | When |
 |---|---|
-| `Failed` | The call trapped, or scaling overflowed |
+| `Ok` | A positive, fresh price, scaled to the router's decimals |
+| `Stale` | Older than `max_age` |
+| `Future` | More than 60 seconds ahead of the ledger |
 | `Missing` | The oracle returned `None` |
-| `NonPositive` | The price is zero or negative, before or after scaling |
-| `Future` | The timestamp is more than 60 seconds ahead of the ledger |
-| `Stale` | The price is older than `max_age` |
-| `Ok` | Otherwise, scaled to the router's decimals |
+| `NonPositive` | Zero or negative |
+| `Failed` | The call trapped, or scaling overflowed |
 
-3. If fewer than `min_sources` are `Ok`, emit `insuff` and return `None`.
-4. With `first_healthy`, return the first `Ok` reading and stop.
-5. With `median`, compute the spread between the highest and lowest healthy price in basis points. Above `max_deviation_bps`, emit `diverged` and return `None`. Otherwise return the median, using the mean of the two middle values for an even count, stamped with the oldest healthy timestamp.
+Then:
 
-The router fails closed: whenever it is unsure it returns `None`. Spread arithmetic that overflows counts as a divergence.
+- Fewer than `min_sources` healthy: no price.
+- `first_healthy`: the first healthy price.
+- `median`: if the highest and lowest healthy prices differ by more than `max_deviation_bps`, no price. Otherwise the median, or the mean of the middle two, stamped with the oldest healthy timestamp.
 
-`base`, `assets`, `decimals` and `resolution` are the configured values. `price` and `prices` pass through to the first source, scaled, with no cross check.
+When the router returns no price it returns `None`, so your contract must handle `None`. It never guesses.
 
-## Admin and views
+## Seeing disagreements
 
-`set_asset` validates the config in order: admin auth, one to five sources, `min_sources` between 1 and the number of sources, a positive `max_age`, `max_deviation_bps` between 1 and 10000, and no duplicate `(oracle, asset)` pair. Then it asks every source for `decimals()` and `base()`, rejects a base that differs from the router's with `BaseMismatch`, and stores the decimals it read, ignoring whatever the caller passed. There is no upgrade function: each team deploys its own router so nobody has to trust a shared admin key.
+`sources_status(asset)` returns each source's reading without side effects. `report(asset)` returns the same and emits `("quorum", "diverged", asset)` or `("quorum", "insuff", asset)` events when the router would withhold a price. Call `report` from a keeper to record a disagreement on chain: events emitted inside a transaction that later fails are discarded, so your consumer's own failed call will not leave one behind.
 
-| Function | Who | Result |
-|---|---|---|
-| `set_asset`, `remove_asset`, `set_admin` | admin | Manage assets |
-| `config(asset)` | anyone | The stored config |
-| `sources_status(asset)` | anyone | Each source as the router sees it, without events |
-| `report(asset)` | anyone | The same readings, and emits the events |
-| `extend_ttl()` | anyone | Extends storage lifetime |
+## Admin
 
-Events: `("quorum", "diverged", asset)` and `("quorum", "insuff", asset)`, each carrying the readings. If a consumer panics when `lastprice` returns `None`, its whole transaction fails and the events are discarded. That is what `report` is for: anyone can put a disagreement on chain in its own transaction.
-
-Errors: `InvalidConfig`, `TooManySources`, `DuplicateSource`, `BaseMismatch`, `SourceUnreachable`, `AssetNotConfigured`.
-
-## Cost
-
-On testnet, a `lastprice` read through a router with five sources simulates at about 4.0 million instructions and 14 ledger entries, far under the network limits.
+`set_asset`, `remove_asset` and `set_admin` need the admin. `set_asset` rejects an empty or oversized source list, bad thresholds, duplicate sources, and any oracle whose base asset differs from the router's. It reads each source's decimals itself instead of trusting the caller. Each team deploys its own router. There is no upgrade function, so nobody has to trust a shared admin key.

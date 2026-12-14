@@ -2,40 +2,16 @@
 
 Test against realistic oracles, then ship behind more than one.
 
-Price Quorum is a price feed devkit for [Soroban](https://soroban.stellar.org). It gives contracts that read a price oracle two things:
+If your Soroban contract reads a price oracle, Price Quorum gives you a testkit with one line oracle failures, a router that reads several SEP-40 oracles and checks them against each other, a CLI and an MCP server for coding agents.
 
-- **A testkit.** A realistic mock SEP-40 oracle with one line failure scenarios (stale, missing, zero, diverging, broken) and real price snapshots, so you stop writing your own mock.
-- **A router.** A contract that reads several oracles, checks them against each other and exposes the same SEP-40 interface. Moving from one oracle to several is an address change.
-
-It also ships a registry of verified oracles, a `quorum` CLI and an MCP server for coding agents.
-
-## Try it
-
-```
-docker compose up
-```
-
-This runs the testnet demo, both test suites and the MCP server. The demo deploys three mock oracles, a router and a consumer on Stellar testnet, makes one source stale, makes another diverge, and prints every contract id and transaction. It needs no secrets.
-
-Without Docker you need Node 22.13 or newer and pnpm 11:
-
-```
-pnpm install
-pnpm demo
-```
-
-## Use the testkit
+## Test your contract
 
 ```toml
 [dev-dependencies]
-quorum-testkit = { git = "https://github.com/devodii/stellar-price-quorum" }
+quorum-testkit = { git = "https://github.com/devodii/stellar-price-quorum", tag = "v0.1.0" }
 ```
 
 ```rust
-let env = Env::default();
-let snapshot = Snapshot::parse(include_str!("../fixtures/snapshot.json"));
-snapshot.apply_time(&env);
-
 let oracle = MockOracle::reflector(&env).with_snapshot(&snapshot, "reflector");
 let pool = register_pool(&env, &oracle.address());
 
@@ -43,32 +19,50 @@ advance_time(&env, 7200);
 assert!(pool.try_borrow(/* ... */).is_err());
 ```
 
-## Use the router
+Mocks for Reflector and RedStone, stale, missing, zero, diverging and trapping oracles, and real price snapshots. See the [testkit guide](https://devodii.github.io/stellar-price-quorum/testkit).
 
-Describe the sources in `quorum.yaml`, deploy, then point your contract at the router address:
+## Read several oracles
 
 ```yaml
+# quorum.yaml
 version: 1
 network: mainnet
 assets:
   XLM:
     key: { other: XLM }
     min_sources: 2
-    max_age: 900
     sources:
       - oracle: reflector-cex
       - oracle: redstone
 ```
 
 ```
-QUORUM_SECRET_KEY=S... pnpm quorum deploy
+QUORUM_SECRET_KEY=S... npx price-quorum deploy
+```
+
+Point your contract at the router address. It implements SEP-40, so nothing else changes. See the [router guide](https://devodii.github.io/stellar-price-quorum/router).
+
+## Compare oracles from the terminal
+
+```
+npx price-quorum check XLM USDC --network mainnet
+```
+
+## Use it from your coding agent
+
+```json
+{ "price-quorum": { "url": "https://mcp-production-0b1d8e1c.up.railway.app/mcp" } }
 ```
 
 ## Documentation
 
-Guides, the CLI and MCP reference, how the router decides, deployed testnet contracts and known limitations are in [docs](docs/index.md), published with GitHub Pages at https://devodii.github.io/stellar-price-quorum.
+https://devodii.github.io/stellar-price-quorum
 
-Price Quorum is not audited. See the [limitations](docs/limitations.md) before relying on it.
+Price Quorum is not audited. Read the [limits](https://devodii.github.io/stellar-price-quorum/limits) before relying on it.
+
+## Contributing
+
+`docker compose up` runs the testnet demo, both test suites and the MCP server. See [AGENTS.md](AGENTS.md) for the project rules.
 
 ## License
 
