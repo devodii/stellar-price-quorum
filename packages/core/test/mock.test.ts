@@ -218,6 +218,7 @@ describe('mirrorPrices', () => {
       mock: ORACLE,
       assets: ['XLM', 'USDC'],
     });
+    expect(result.decimals).toBe(8);
     expect(result.mirrored).toEqual([
       { asset: 'XLM', source: 'reflector-cex', sourcePrice: '11980677016756', price: '11980677' },
       { asset: 'USDC', source: 'reflector-cex', sourcePrice: '11980677016756', price: '11980677' },

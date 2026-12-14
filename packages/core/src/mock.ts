@@ -47,6 +47,12 @@ export interface MirroredPrice {
   price: Int128String;
 }
 
+export interface MirrorResult {
+  mirrored: MirroredPrice[];
+  decimals: number;
+  txHash: string;
+}
+
 export interface MirrorRequest {
   mock: MockSetInput['mock_address'];
   assets: string[];
@@ -192,7 +198,7 @@ export async function mirrorPrices(
   registry: FeedsRegistry,
   signer: Keypair,
   request: MirrorRequest,
-): Promise<{ mirrored: MirroredPrice[]; txHash: string }> {
+): Promise<MirrorResult> {
   assertTestnet(ctx);
   const mock = parseContractId(request.mock, 'mock address');
   const decimals = await mockDecimals(ctx, mock);
@@ -202,5 +208,5 @@ export async function mirrorPrices(
   const now = await latestLedgerTime(ctx);
   const updates = mirrored.map((m) => priceTuple(otherKey(m.asset), m.price, now));
   const result = await invoke(ctx, signer, mock, 'set_prices', [scvVec(updates)]);
-  return { mirrored, txHash: result.hash };
+  return { mirrored, decimals, txHash: result.hash };
 }
