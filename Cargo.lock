@@ -1361,6 +1361,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "quorum-example-consumer"
+version = "0.1.0"
+dependencies = [
+ "quorum-router",
+ "quorum-sep40",
+ "quorum-testkit",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "quorum-mock-oracle"
 version = "0.1.0"
 dependencies = [
