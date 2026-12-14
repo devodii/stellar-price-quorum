@@ -21,7 +21,7 @@ export type RegistrySource = ResolvedSource & { oracleId: string };
 const defaultBase: ConcreteKey = otherKey(DEFAULT_BASE_SYMBOL);
 
 export function loadRegistry(
-  path: string = fileURLToPath(new URL('../../../registry/feeds.yaml', import.meta.url)),
+  path: string = fileURLToPath(new URL('../registry/feeds.yaml', import.meta.url)),
 ): FeedsRegistry {
   return parseRegistry(readFileSync(path, 'utf8'));
 }

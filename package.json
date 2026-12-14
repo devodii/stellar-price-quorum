@@ -1,5 +1,5 @@
 {
-  "name": "price-quorum",
+  "name": "price-quorum-workspace",
   "private": true,
   "version": "0.1.0",
   "license": "MIT",
@@ -9,20 +9,25 @@
   },
   "packageManager": "pnpm@11.18.0",
   "scripts": {
+    "prepare": "pnpm build",
     "build": "pnpm -r build",
-    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm build && pnpm -r test",
     "demo": "pnpm --filter price-quorum demo",
-    "quorum": "tsx packages/cli/src/bin.ts",
+    "quorum": "node packages/cli/dist/bin.js",
     "codegen": "openapi-ts",
-    "artifacts": "stellar contract build && mkdir -p artifacts && cp target/wasm32v1-none/release/quorum_*.wasm artifacts/ && (cd artifacts && shasum -a 256 *.wasm > SHA256SUMS)",
-    "artifacts:verify": "pnpm artifacts && git diff --exit-code artifacts",
-    "format": "prettier --write \"packages/**/*.ts\" \"registry/*.yaml\" \"*.json\""
+    "artifacts": "stellar contract build && mkdir -p packages/cli/artifacts && cp target/wasm32v1-none/release/quorum_*.wasm packages/cli/artifacts/ && (cd packages/cli/artifacts && shasum -a 256 *.wasm > SHA256SUMS)",
+    "artifacts:verify": "pnpm artifacts && git diff --exit-code packages/cli/artifacts",
+    "format": "prettier --write \"packages/**/*.ts\" \"packages/core/registry/*.yaml\" \"*.json\"",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "pnpm build && changeset publish"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.2.0",
     "@hey-api/openapi-ts": "^0.99.0",
     "@types/node": "^22.0.0",
     "prettier": "^3.8.0",
-    "tsx": "^4.21.0",
     "typescript": "^5.9.0",
     "vitest": "^3.2.0",
     "yaml": "^2.9.1"

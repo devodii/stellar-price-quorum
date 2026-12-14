@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import * as constants from './constants.js';
+import * as constants from '../src/constants.js';
 
 const rust = readFileSync(new URL('../../../crates/types/src/lib.rs', import.meta.url), 'utf8');
 

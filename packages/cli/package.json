@@ -1,23 +1,46 @@
 {
   "name": "price-quorum",
   "version": "0.1.0",
-  "private": true,
+  "description": "The quorum command line: check oracles, capture snapshots and deploy a price router on Soroban",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/devodii/stellar-price-quorum.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://devodii.github.io/stellar-price-quorum/",
+  "keywords": [
+    "stellar",
+    "soroban",
+    "oracle",
+    "sep-40",
+    "price-feed"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
   "type": "module",
   "bin": {
-    "quorum": "./src/bin.ts"
+    "quorum": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "artifacts"
+  ],
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
-    "demo": "tsx src/bin.ts demo"
+    "demo": "node dist/bin.js demo",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@price-quorum/core": "workspace:*",
     "@price-quorum/types": "workspace:*",
     "@stellar/stellar-sdk": "^17.5.0",
     "commander": "^15.1.0",
-    "tsx": "^4.21.0",
     "yaml": "^2.9.1"
   }
 }

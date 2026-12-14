@@ -1,20 +1,44 @@
 {
   "name": "@price-quorum/core",
   "version": "0.1.0",
-  "private": true,
+  "description": "Oracle registry, reads, checks, snapshots and deployment for Price Quorum",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/devodii/stellar-price-quorum.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://devodii.github.io/stellar-price-quorum/",
+  "keywords": [
+    "stellar",
+    "soroban",
+    "oracle",
+    "sep-40",
+    "price-feed"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
   "type": "module",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./src/index.ts",
-      "default": "./src/index.ts"
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     }
   },
+  "files": [
+    "dist",
+    "registry"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
-    "build": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@price-quorum/types": "workspace:*",

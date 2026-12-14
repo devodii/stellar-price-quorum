@@ -11,7 +11,7 @@ export const WASM_FILES = {
 
 const CHECKSUM_FILE = 'SHA256SUMS';
 const CHECKSUM_LINE = /^(?<hash>[0-9a-f]{64})\s+\*?(?<name>\S+)$/;
-const ARTIFACTS_DIR = fileURLToPath(new URL('../../../artifacts/', import.meta.url));
+const ARTIFACTS_DIR = fileURLToPath(new URL('../artifacts/', import.meta.url));
 
 export function parseChecksums(text: string): Map<string, string> {
   const checksums = new Map<string, string>();
@@ -29,7 +29,7 @@ function assertMatchesChecksum(name: string, wasm: Buffer, root: string): void {
   const actual = createHash('sha256').update(wasm).digest('hex');
   if (expected && expected !== actual) {
     throw new CliError(
-      `${name} does not match artifacts/${CHECKSUM_FILE}; rebuild with scripts/build-contracts.sh`,
+      `${name} does not match artifacts/${CHECKSUM_FILE}; rebuild with pnpm artifacts`,
     );
   }
 }
@@ -37,7 +37,7 @@ function assertMatchesChecksum(name: string, wasm: Buffer, root: string): void {
 export function loadWasm(name: string, root: string = ARTIFACTS_DIR): Buffer {
   const path = `${root}${name}`;
   if (!existsSync(path)) {
-    throw new CliError(`${path} is missing; run scripts/build-contracts.sh or restore artifacts/`);
+    throw new CliError(`${path} is missing; run pnpm artifacts or restore artifacts/`);
   }
   const wasm = readFileSync(path);
   assertMatchesChecksum(name, wasm, root);

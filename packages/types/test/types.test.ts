@@ -14,14 +14,14 @@ import {
   zRouterAssetConfig,
   zStatus,
   zVector,
-} from './index.js';
+} from '../src/index.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 
 describe('generated schemas accept the committed data files', () => {
-  it('registry/feeds.yaml', () => {
-    expect(() => zFeedsRegistry.parse(parse(read('registry/feeds.yaml')))).not.toThrow();
+  it('the oracle registry', () => {
+    expect(() => zFeedsRegistry.parse(parse(read('packages/core/registry/feeds.yaml')))).not.toThrow();
   });
 
   it('every vector in fixtures/vectors.json', () => {

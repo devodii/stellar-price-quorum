@@ -1,4 +1,4 @@
-#!/usr/bin/env tsx
+#!/usr/bin/env node
 import { Command, CommanderError } from 'commander';
 import { EXIT_ERROR, toCliError } from './errors.js';
 import { DEFAULT_DECIMALS, DEFAULT_RESOLUTION } from '@price-quorum/types';
