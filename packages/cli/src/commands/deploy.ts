@@ -1,19 +1,17 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { Keypair } from '@stellar/stellar-sdk';
 import {
   configureRouter,
   createContract,
   feedConstructorArgs,
-  fundWithFriendbot,
   keyLabel,
   signerFromEnv,
   uploadWasm,
   type ResolvedConfig,
-  type RpcContext,
 } from '@price-quorum/core';
 import { Network } from '@price-quorum/types';
 import { parseDocument } from 'yaml';
 import { loadWasm, WASM_FILES } from '../artifacts.js';
+import { ensureFunded } from '../funding.js';
 import { CliError, EXIT_OK } from '../errors.js';
 import { loadContext, requireResolved, rpcFor, type GlobalOptions } from '../options.js';
 
@@ -39,20 +37,6 @@ export function describeDeployment(resolved: ResolvedConfig, deployer: string): 
     `router base  ${keyLabel(resolved.base)}, ${resolved.decimals} decimals`,
     ...assets,
   ];
-}
-
-async function ensureFunded(ctx: RpcContext, signer: Keypair, fund: boolean): Promise<void> {
-  const deployer = signer.publicKey();
-  try {
-    await ctx.server.getAccount(deployer);
-    return;
-  } catch {
-    const missing = `account ${deployer} was not found on ${ctx.network} via ${ctx.url}`;
-    if (ctx.network !== Network.TESTNET) throw new CliError(`${missing}; fund it first`);
-    if (!fund) throw new CliError(`${missing}; fund it or pass --fund`);
-  }
-  console.log('funding deployer with friendbot');
-  await fundWithFriendbot(deployer);
 }
 
 export async function runDeploy(options: DeployOptions, global: GlobalOptions): Promise<number> {
