@@ -1,0 +1,20 @@
+{
+  "name": "price-quorum",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "bin": { "quorum": "./bin/quorum.mjs" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "demo": "tsx src/bin.ts demo"
+  },
+  "dependencies": {
+    "@price-quorum/core": "workspace:*",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "commander": "^15.1.0",
+    "tsx": "^4.21.0",
+    "yaml": "^2.9.1"
+  }
+}
