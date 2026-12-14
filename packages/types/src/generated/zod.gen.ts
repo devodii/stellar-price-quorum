@@ -81,6 +81,15 @@ export const zFailReason = z.enum([
     'overflow'
 ]);
 
+/**
+ * Why a quorum read returned or withheld a price.
+ */
+export const zOutcome = z.enum([
+    'ok',
+    'insufficient',
+    'diverged'
+]);
+
 export const zRouterError = z.union([
     z.literal(1),
     z.literal(2),

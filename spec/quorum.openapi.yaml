@@ -25,6 +25,26 @@ x-quorum-constants:
     value: 100
     type: u32
     description: Default allowed spread between healthy sources, in basis points.
+  BPS_SCALE:
+    value: 10000
+    type: u32
+    description: Basis points in one whole, and the largest allowed max_deviation_bps.
+  DEFAULT_POLICY:
+    value: median
+    type: Policy
+    description: Policy used when quorum.yaml does not name one.
+  EVENT_NAMESPACE:
+    value: quorum
+    type: str
+    description: First topic of every event the router emits.
+  EVENT_DIVERGED:
+    value: diverged
+    type: str
+    description: Second topic of the event emitted when healthy sources disagree.
+  EVENT_INSUFFICIENT:
+    value: insuff
+    type: str
+    description: Second topic of the event emitted when too few sources are healthy.
 components:
   schemas:
     Network:
@@ -88,6 +108,8 @@ components:
       description: Health of one source reading.
     Flag:
       type: string
+      x-subsets:
+        informational: [decimals_differ, resolution_differs, single_source]
       enum:
         - stale
         - missing
@@ -114,6 +136,12 @@ components:
       type: string
       enum: [insufficient, diverged, overflow]
       x-enum-varnames: [Insufficient, Diverged, Overflow]
+    Outcome:
+      type: string
+      enum: [ok, insufficient, diverged]
+      x-enum-varnames: [Ok, Insufficient, Diverged]
+      x-rust: plain
+      description: Why a quorum read returned or withheld a price.
     RouterError:
       type: integer
       enum: [1, 2, 3, 4, 5, 6]

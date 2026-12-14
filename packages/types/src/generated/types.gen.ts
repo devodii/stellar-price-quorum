@@ -4,9 +4,32 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
-export type Network = 'mainnet' | 'testnet';
+export const Network = { /**
+     * Mainnet
+     */
+    MAINNET: 'mainnet', /**
+     * Testnet
+     */
+    TESTNET: 'testnet' } as const;
 
-export type SnapshotNetwork = 'mainnet' | 'testnet' | 'sample';
+export type Network = typeof Network[keyof typeof Network];
+
+export const SnapshotNetwork = {
+    /**
+     * Mainnet
+     */
+    MAINNET: 'mainnet',
+    /**
+     * Testnet
+     */
+    TESTNET: 'testnet',
+    /**
+     * Sample
+     */
+    SAMPLE: 'sample'
+} as const;
+
+export type SnapshotNetwork = typeof SnapshotNetwork[keyof typeof SnapshotNetwork];
 
 /**
  * A Soroban contract address (strkey, starts with C).
@@ -42,18 +65,167 @@ export type AssetKey = {
 /**
  * How healthy readings are combined.
  */
-export type Policy = 'median' | 'first_healthy';
+export const Policy = { /**
+     * Median
+     */
+    MEDIAN: 'median', /**
+     * FirstHealthy
+     */
+    FIRST_HEALTHY: 'first_healthy' } as const;
+
+/**
+ * How healthy readings are combined.
+ */
+export type Policy = typeof Policy[keyof typeof Policy];
 
 /**
  * Health of one source reading.
  */
-export type Status = 'ok' | 'stale' | 'missing' | 'non_positive' | 'future' | 'failed';
+export const Status = {
+    /**
+     * Ok
+     */
+    OK: 'ok',
+    /**
+     * Stale
+     */
+    STALE: 'stale',
+    /**
+     * Missing
+     */
+    MISSING: 'missing',
+    /**
+     * NonPositive
+     */
+    NON_POSITIVE: 'non_positive',
+    /**
+     * Future
+     */
+    FUTURE: 'future',
+    /**
+     * Failed
+     */
+    FAILED: 'failed'
+} as const;
 
-export type Flag = 'stale' | 'missing' | 'non_positive' | 'future' | 'failed' | 'diverged' | 'insufficient_sources' | 'single_source' | 'decimals_differ' | 'resolution_differs';
+/**
+ * Health of one source reading.
+ */
+export type Status = typeof Status[keyof typeof Status];
 
-export type FailReason = 'insufficient' | 'diverged' | 'overflow';
+export const Flag = {
+    /**
+     * Stale
+     */
+    STALE: 'stale',
+    /**
+     * Missing
+     */
+    MISSING: 'missing',
+    /**
+     * NonPositive
+     */
+    NON_POSITIVE: 'non_positive',
+    /**
+     * Future
+     */
+    FUTURE: 'future',
+    /**
+     * Failed
+     */
+    FAILED: 'failed',
+    /**
+     * Diverged
+     */
+    DIVERGED: 'diverged',
+    /**
+     * InsufficientSources
+     */
+    INSUFFICIENT_SOURCES: 'insufficient_sources',
+    /**
+     * SingleSource
+     */
+    SINGLE_SOURCE: 'single_source',
+    /**
+     * DecimalsDiffer
+     */
+    DECIMALS_DIFFER: 'decimals_differ',
+    /**
+     * ResolutionDiffers
+     */
+    RESOLUTION_DIFFERS: 'resolution_differs'
+} as const;
 
-export type RouterError = 1 | 2 | 3 | 4 | 5 | 6;
+export type Flag = typeof Flag[keyof typeof Flag];
+
+export const FailReason = {
+    /**
+     * Insufficient
+     */
+    INSUFFICIENT: 'insufficient',
+    /**
+     * Diverged
+     */
+    DIVERGED: 'diverged',
+    /**
+     * Overflow
+     */
+    OVERFLOW: 'overflow'
+} as const;
+
+export type FailReason = typeof FailReason[keyof typeof FailReason];
+
+/**
+ * Why a quorum read returned or withheld a price.
+ */
+export const Outcome = {
+    /**
+     * Ok
+     */
+    OK: 'ok',
+    /**
+     * Insufficient
+     */
+    INSUFFICIENT: 'insufficient',
+    /**
+     * Diverged
+     */
+    DIVERGED: 'diverged'
+} as const;
+
+/**
+ * Why a quorum read returned or withheld a price.
+ */
+export type Outcome = typeof Outcome[keyof typeof Outcome];
+
+export const RouterError = {
+    /**
+     * InvalidConfig
+     */
+    INVALID_CONFIG: 1,
+    /**
+     * TooManySources
+     */
+    TOO_MANY_SOURCES: 2,
+    /**
+     * DuplicateSource
+     */
+    DUPLICATE_SOURCE: 3,
+    /**
+     * BaseMismatch
+     */
+    BASE_MISMATCH: 4,
+    /**
+     * SourceUnreachable
+     */
+    SOURCE_UNREACHABLE: 5,
+    /**
+     * AssetNotConfigured
+     */
+    ASSET_NOT_CONFIGURED: 6
+} as const;
+
+export type RouterError = typeof RouterError[keyof typeof RouterError];
 
 export type RouterSource = {
     oracle: ContractId;

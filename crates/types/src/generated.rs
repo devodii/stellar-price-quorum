@@ -6,6 +6,11 @@ pub const MAX_SOURCES: u32 = 5;
 pub const FUTURE_TOLERANCE: u64 = 60;
 pub const DEFAULT_MAX_AGE: u64 = 600;
 pub const DEFAULT_MAX_DEVIATION_BPS: u32 = 100;
+pub const BPS_SCALE: u32 = 10000;
+pub const DEFAULT_POLICY: Policy = Policy::Median;
+pub const EVENT_NAMESPACE: &str = "quorum";
+pub const EVENT_DIVERGED: &str = "diverged";
+pub const EVENT_INSUFFICIENT: &str = "insuff";
 
 #[contracttype]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -23,6 +28,13 @@ pub enum Status {
     NonPositive,
     Future,
     Failed,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Outcome {
+    Ok,
+    Insufficient,
+    Diverged,
 }
 
 #[contracterror]
