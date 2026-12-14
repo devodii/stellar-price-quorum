@@ -1,50 +1,60 @@
-import {
-  formatAge,
-  formatPrice,
-  jsonReplacer,
-  latestLedgerTime,
-  resolveConfig,
-  readRouterStatus,
-} from '@price-quorum/core';
-import { Status } from '@price-quorum/types';
+import { latestLedgerTime, readRouterStatus, type ResolvedAsset } from '@price-quorum/core';
+import { Status, type Network, type SourceReading } from '@price-quorum/types';
 import { CliError, EXIT_CHECK_FAILED, EXIT_OK } from '../errors.js';
-import { loadContext, rpcFor, type GlobalOptions } from '../options.js';
-import { table } from '../render.js';
+import { loadContext, requireResolved, rpcFor, type GlobalOptions } from '../options.js';
+import { shortId, statusRows, table } from '../render.js';
 
-export async function runStatus(assets: string[], g: GlobalOptions): Promise<number> {
-  const loaded = loadContext(g);
-  if (!loaded.config) throw new CliError('quorum status needs a quorum.yaml');
-  const resolved = resolveConfig({ ...loaded.config, network: loaded.network }, loaded.registry);
-  if (!resolved.router)
-    throw new CliError('quorum.yaml has no router address yet; run quorum deploy first');
-  const ctx = rpcFor(loaded.network, g);
+export interface AssetStatus {
+  asset: string;
+  healthy: number;
+  minSources: number;
+  readings: SourceReading[];
+}
+
+export function summarizeStatus(asset: ResolvedAsset, readings: SourceReading[]): AssetStatus {
+  return {
+    asset: asset.symbol,
+    healthy: readings.filter((reading) => reading.status === Status.OK).length,
+    minSources: asset.rules.min_sources,
+    readings,
+  };
+}
+
+export function renderStatus(
+  summary: AssetStatus,
+  network: Network,
+  router: string,
+  decimals: number,
+  now: number,
+): string {
+  const labels = summary.readings.map((reading) => shortId(reading.oracle));
+  const rows = statusRows(summary.readings, labels, decimals, now);
+  return [
+    `${summary.asset} on ${network}  router ${router}`,
+    ...table(rows).map((line) => `  ${line}`),
+    `  ${summary.healthy} of ${summary.readings.length} healthy, need ${summary.minSources}`,
+  ].join('\n');
+}
+
+export async function runStatus(assets: string[], options: GlobalOptions): Promise<number> {
+  const loaded = loadContext(options);
+  const resolved = requireResolved(loaded, 'status');
+  const { router } = resolved;
+  if (!router) throw new CliError('quorum.yaml has no router address yet; run quorum deploy first');
+  const ctx = rpcFor(loaded.network, options);
   const now = await latestLedgerTime(ctx);
-  const wanted = assets.length > 0 ? assets : resolved.assets.map((a) => a.symbol);
-  const output: Record<string, unknown>[] = [];
-  let failed = false;
-
+  const wanted = assets.length > 0 ? assets : resolved.assets.map((asset) => asset.symbol);
+  const summaries: AssetStatus[] = [];
   for (const symbol of wanted) {
-    const asset = resolved.assets.find((a) => a.symbol === symbol);
+    const asset = resolved.assets.find((candidate) => candidate.symbol === symbol);
     if (!asset) throw new CliError(`asset ${symbol} is not in quorum.yaml`);
-    const readings = await readRouterStatus(ctx, resolved.router, asset.routerKey);
-    const healthy = readings.filter((r) => r.status === Status.OK).length;
-    if (healthy < asset.minSources) failed = true;
-    output.push({ asset: symbol, healthy, minSources: asset.minSources, readings });
-    if (!g.json) {
-      console.log(`${symbol} on ${loaded.network}  router ${resolved.router}`);
-      const rows = [['oracle', 'status', 'price', 'age']];
-      for (const r of readings) {
-        rows.push([
-          `${r.oracle.slice(0, 8)}...${r.oracle.slice(-6)}`,
-          r.status,
-          r.status === Status.OK ? formatPrice(r.price, resolved.decimals, 8) : '-',
-          r.timestamp === 0n ? '-' : formatAge(now - r.timestamp),
-        ]);
-      }
-      for (const line of table(rows)) console.log(`  ${line}`);
-      console.log(`  ${healthy} of ${readings.length} healthy, need ${asset.minSources}\n`);
-    }
+    summaries.push(summarizeStatus(asset, await readRouterStatus(ctx, router, asset.routerKey)));
   }
-  if (g.json) console.log(JSON.stringify(output, jsonReplacer, 2));
-  return failed ? EXIT_CHECK_FAILED : EXIT_OK;
+  const output = options.json
+    ? JSON.stringify(summaries, null, 2)
+    : summaries
+        .map((s) => renderStatus(s, loaded.network, router, resolved.decimals, now))
+        .join('\n\n');
+  console.log(output);
+  return summaries.every((s) => s.healthy >= s.minSources) ? EXIT_OK : EXIT_CHECK_FAILED;
 }

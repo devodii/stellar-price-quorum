@@ -1,10 +1,10 @@
 import { Command } from 'commander';
-import { CliError, EXIT_ERROR } from './errors.js';
-import { toCliError, type GlobalOptions } from './options.js';
+import { toCliError } from './errors.js';
+import type { GlobalOptions } from './options.js';
 import { runCheck } from './commands/check.js';
-import { runDemo } from './commands/demo.js';
-import { runDeploy } from './commands/deploy.js';
-import { runSnapshot } from './commands/snapshot.js';
+import { runDemo } from './commands/demo/index.js';
+import { runDeploy, type DeployOptions } from './commands/deploy.js';
+import { runSnapshot, type SnapshotOptions } from './commands/snapshot.js';
 import { runStatus } from './commands/status.js';
 
 const program = new Command();
@@ -18,49 +18,53 @@ program
   .option('--config <path>', 'path to quorum.yaml, default ./quorum.yaml')
   .showHelpAfterError();
 
-const globals = (cmd: Command): GlobalOptions => cmd.optsWithGlobals<GlobalOptions>();
+const globals = (command: Command): GlobalOptions => command.optsWithGlobals<GlobalOptions>();
 
-async function run(fn: () => Promise<number>): Promise<void> {
+async function run(action: () => Promise<number>): Promise<void> {
   try {
-    process.exitCode = await fn();
+    process.exitCode = await action();
   } catch (error) {
-    const err: CliError = toCliError(error);
-    console.error(`error: ${err.message}`);
-    process.exitCode = err.code ?? EXIT_ERROR;
+    const failure = toCliError(error);
+    console.error(`error: ${failure.message}`);
+    process.exitCode = failure.code;
   }
 }
 
 program
   .command('check [assets...]')
   .description('compare an asset across oracles and report whether they agree')
-  .action((assets: string[], _opts, cmd: Command) => run(() => runCheck(assets, globals(cmd))));
+  .action((assets: string[], _options, command: Command) =>
+    run(() => runCheck(assets, globals(command))),
+  );
 
 program
   .command('snapshot <assets...>')
   .description('capture real prices into a fixture the testkit can load')
   .option('--out <path>', 'output file', 'fixtures/snapshot.json')
   .option('--records <n>', 'records per asset, 1 to 32', '1')
-  .action((assets: string[], opts: { out: string; records: string }, cmd: Command) =>
-    run(() => runSnapshot(assets, opts, globals(cmd))),
+  .action((assets: string[], options: SnapshotOptions, command: Command) =>
+    run(() => runSnapshot(assets, options, globals(command))),
   );
 
 program
   .command('status [assets...]')
   .description('show how the deployed router sees each source')
-  .action((assets: string[], _opts, cmd: Command) => run(() => runStatus(assets, globals(cmd))));
+  .action((assets: string[], _options, command: Command) =>
+    run(() => runStatus(assets, globals(command))),
+  );
 
 program
   .command('deploy')
   .description('deploy a router for quorum.yaml, needs QUORUM_SECRET_KEY')
   .option('--yes', 'confirm a mainnet deployment')
   .option('--fund', 'fund the deployer with friendbot on testnet')
-  .action((opts: { yes?: boolean; fund?: boolean }, cmd: Command) =>
-    run(() => runDeploy(opts, globals(cmd))),
+  .action((options: DeployOptions, command: Command) =>
+    run(() => runDeploy(options, globals(command))),
   );
 
 program
   .command('demo')
   .description('deploy mocks, a router and a consumer on testnet and walk through failures')
-  .action((_opts, cmd: Command) => run(() => runDemo(globals(cmd))));
+  .action((_options, command: Command) => run(() => runDemo(globals(command))));
 
 await program.parseAsync(process.argv);

@@ -3,18 +3,20 @@ import { Keypair } from '@stellar/stellar-sdk';
 import {
   configureRouter,
   createContract,
+  feedConstructorArgs,
   fundWithFriendbot,
-  readMeta,
-  resolveConfig,
-  routerConstructorArgs,
+  keyLabel,
   uploadWasm,
-  WASM_FILES,
+  type ResolvedConfig,
+  type RpcContext,
 } from '@price-quorum/core';
 import { Network } from '@price-quorum/types';
 import { parseDocument } from 'yaml';
-import { loadWasm } from '../artifacts.js';
+import { loadWasm, WASM_FILES } from '../artifacts.js';
 import { CliError, EXIT_OK } from '../errors.js';
-import { loadContext, rpcFor, type GlobalOptions } from '../options.js';
+import { loadContext, requireResolved, rpcFor, type GlobalOptions } from '../options.js';
+
+const SECRET_KEY_VARIABLE = 'QUORUM_SECRET_KEY';
 
 export interface DeployOptions {
   yes?: boolean;
@@ -22,13 +24,13 @@ export interface DeployOptions {
 }
 
 export function signerFromEnv(): Keypair {
-  const secret = process.env['QUORUM_SECRET_KEY'];
+  const secret = process.env[SECRET_KEY_VARIABLE];
   if (!secret)
-    throw new CliError('QUORUM_SECRET_KEY is not set; export a funded account secret key');
+    throw new CliError(`${SECRET_KEY_VARIABLE} is not set; export a funded account secret key`);
   try {
     return Keypair.fromSecret(secret);
   } catch {
-    throw new CliError('QUORUM_SECRET_KEY is not a valid secret key');
+    throw new CliError(`${SECRET_KEY_VARIABLE} is not a valid secret key`);
   }
 }
 
@@ -38,42 +40,47 @@ export function writeRouterAddress(configPath: string, address: string): void {
   writeFileSync(configPath, String(doc));
 }
 
-export async function runDeploy(options: DeployOptions, g: GlobalOptions): Promise<number> {
-  const loaded = loadContext(g);
-  const resolved = resolveConfigOrFail(loaded);
+export function describeDeployment(resolved: ResolvedConfig, deployer: string): string[] {
+  const assets = resolved.assets.map(({ symbol, rules, sources }) => {
+    const labels = sources.map((source) => source.label).join(', ');
+    return `asset ${symbol}  ${rules.policy}, ${sources.length} sources (${labels}), min ${rules.min_sources}`;
+  });
+  return [
+    `network      ${resolved.network}`,
+    `deployer     ${deployer}`,
+    `router base  ${keyLabel(resolved.base)}, ${resolved.decimals} decimals`,
+    ...assets,
+  ];
+}
+
+async function ensureFunded(ctx: RpcContext, signer: Keypair, fund: boolean): Promise<void> {
+  const deployer = signer.publicKey();
+  try {
+    await ctx.server.getAccount(deployer);
+    return;
+  } catch {
+    const missing = `account ${deployer} was not found on ${ctx.network} via ${ctx.url}`;
+    if (ctx.network !== Network.TESTNET) throw new CliError(`${missing}; fund it first`);
+    if (!fund) throw new CliError(`${missing}; fund it or pass --fund`);
+  }
+  console.log('funding deployer with friendbot');
+  await fundWithFriendbot(deployer);
+}
+
+export async function runDeploy(options: DeployOptions, global: GlobalOptions): Promise<number> {
+  const loaded = loadContext(global);
+  const resolved = requireResolved(loaded, 'deploy');
   const signer = signerFromEnv();
-  const ctx = rpcFor(loaded.network, g);
+  const ctx = rpcFor(loaded.network, global);
   const wasm = loadWasm(WASM_FILES.router);
 
-  console.log(`network      ${loaded.network}`);
-  console.log(`deployer     ${signer.publicKey()}`);
-  console.log(
-    `router base  ${resolved.base.kind === 'other' ? resolved.base.symbol : resolved.base.address}, ${resolved.decimals} decimals`,
-  );
-  for (const a of resolved.assets) {
-    console.log(
-      `asset ${a.symbol}  ${a.policy}, ${a.sources.length} sources (${a.sources.map((s) => s.label).join(', ')}), min ${a.minSources}`,
-    );
-  }
+  console.log(describeDeployment(resolved, signer.publicKey()).join('\n'));
   if (loaded.network === Network.MAINNET && !options.yes) {
     throw new CliError(
       'this deploys to mainnet and costs real XLM; review the summary above and pass --yes',
     );
   }
-
-  try {
-    await ctx.server.getAccount(signer.publicKey());
-  } catch {
-    if (loaded.network === Network.TESTNET && options.fund) {
-      console.log('funding deployer with friendbot');
-      await fundWithFriendbot(signer.publicKey());
-    } else {
-      const hint = loaded.network === Network.TESTNET ? 'fund it or pass --fund' : 'fund it first';
-      throw new CliError(
-        `account ${signer.publicKey()} does not exist on ${loaded.network}; ${hint}`,
-      );
-    }
-  }
+  await ensureFunded(ctx, signer, options.fund === true);
 
   const upload = await uploadWasm(ctx, signer, wasm);
   console.log(
@@ -83,33 +90,17 @@ export async function runDeploy(options: DeployOptions, g: GlobalOptions): Promi
     ctx,
     signer,
     upload.hash,
-    routerConstructorArgs(signer.publicKey(), {
-      baseKey: resolved.base,
-      decimals: resolved.decimals,
-      resolution: resolved.resolution,
-    }),
+    feedConstructorArgs(signer.publicKey(), resolved.base, resolved.decimals, resolved.resolution),
   );
   console.log(`2. created router ${router.contractId} tx ${router.txHash}`);
-
-  const configured = await configureRouter(
-    ctx,
-    signer,
-    router.contractId,
-    resolved.assets,
-    async (address) => {
-      const meta = await readMeta(ctx, address);
-      return meta.decimals;
-    },
+  const configured = await configureRouter(ctx, signer, router.contractId, resolved.assets);
+  configured.forEach(({ asset, txHash }, i) =>
+    console.log(`${i + 3}. configured ${asset} tx ${txHash}`),
   );
-  configured.forEach((c, i) => console.log(`${i + 3}. configured ${c.asset} tx ${c.txHash}`));
 
   writeRouterAddress(loaded.configPath, router.contractId);
   console.log(`router address written to ${loaded.configPath}`);
-  if (g.json) console.log(JSON.stringify({ router: router.contractId, network: loaded.network }));
+  if (global.json)
+    console.log(JSON.stringify({ router: router.contractId, network: loaded.network }));
   return EXIT_OK;
-}
-
-function resolveConfigOrFail(loaded: ReturnType<typeof loadContext>) {
-  if (!loaded.config) throw new CliError('quorum deploy needs a quorum.yaml');
-  return resolveConfig({ ...loaded.config, network: loaded.network }, loaded.registry);
 }

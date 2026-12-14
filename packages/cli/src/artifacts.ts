@@ -3,32 +3,43 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CliError } from './errors.js';
 
-const dir = fileURLToPath(new URL('../../../artifacts/', import.meta.url));
+export const WASM_FILES = {
+  mockOracle: 'quorum_mock_oracle.wasm',
+  router: 'quorum_router.wasm',
+  exampleConsumer: 'quorum_example_consumer.wasm',
+} as const;
+
+const CHECKSUM_FILE = 'SHA256SUMS';
+const CHECKSUM_LINE = /^(?<hash>[0-9a-f]{64})\s+\*?(?<name>\S+)$/;
+const ARTIFACTS_DIR = fileURLToPath(new URL('../../../artifacts/', import.meta.url));
 
 export function parseChecksums(text: string): Map<string, string> {
-  const map = new Map<string, string>();
+  const checksums = new Map<string, string>();
   for (const line of text.split('\n')) {
-    const match = /^([0-9a-f]{64})\s+\*?(\S+)$/.exec(line.trim());
-    if (match) map.set(match[2]!, match[1]!);
+    const { hash, name } = CHECKSUM_LINE.exec(line.trim())?.groups ?? {};
+    if (hash && name) checksums.set(name, hash);
   }
-  return map;
+  return checksums;
 }
 
-export function loadWasm(name: string, root: string = dir): Buffer {
+function assertMatchesChecksum(name: string, wasm: Buffer, root: string): void {
+  const sums = `${root}${CHECKSUM_FILE}`;
+  if (!existsSync(sums)) return;
+  const expected = parseChecksums(readFileSync(sums, 'utf8')).get(name);
+  const actual = createHash('sha256').update(wasm).digest('hex');
+  if (expected && expected !== actual) {
+    throw new CliError(
+      `${name} does not match artifacts/${CHECKSUM_FILE}; rebuild with scripts/build-contracts.sh`,
+    );
+  }
+}
+
+export function loadWasm(name: string, root: string = ARTIFACTS_DIR): Buffer {
   const path = `${root}${name}`;
   if (!existsSync(path)) {
     throw new CliError(`${path} is missing; run scripts/build-contracts.sh or restore artifacts/`);
   }
   const wasm = readFileSync(path);
-  const sums = `${root}SHA256SUMS`;
-  if (existsSync(sums)) {
-    const expected = parseChecksums(readFileSync(sums, 'utf8')).get(name);
-    const actual = createHash('sha256').update(wasm).digest('hex');
-    if (expected && expected !== actual) {
-      throw new CliError(
-        `${name} does not match artifacts/SHA256SUMS; rebuild with scripts/build-contracts.sh`,
-      );
-    }
-  }
+  assertMatchesChecksum(name, wasm, root);
   return wasm;
 }

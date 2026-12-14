@@ -1,19 +1,20 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
-  ConfigError,
   getServer,
   loadRegistry,
-  NETWORKS,
   parseQuorumConfig,
   resolveConfig,
-  type QuorumConfig,
-  type Registry,
   type ResolvedConfig,
   type RpcContext,
 } from '@price-quorum/core';
-import { Network } from '@price-quorum/types';
+import { Network, type FeedsRegistry, type QuorumConfig } from '@price-quorum/types';
 import { CliError } from './errors.js';
+
+const DEFAULT_CONFIG_FILE = 'quorum.yaml';
+const NETWORKS: readonly string[] = Object.values(Network);
+
+const isNetwork = (value: string): value is Network => NETWORKS.includes(value);
 
 export interface GlobalOptions {
   network?: string;
@@ -23,7 +24,7 @@ export interface GlobalOptions {
 }
 
 export interface Loaded {
-  registry: Registry;
+  registry: FeedsRegistry;
   configPath: string;
   config: QuorumConfig | null;
   network: Network;
@@ -31,41 +32,41 @@ export interface Loaded {
 
 export function parseNetwork(value: string | undefined): Network | undefined {
   if (value === undefined) return undefined;
-  if (!(NETWORKS as readonly string[]).includes(value)) {
+  if (!isNetwork(value)) {
     throw new CliError(`--network must be one of ${NETWORKS.join(', ')}, got "${value}"`);
   }
-  return value as Network;
+  return value;
 }
 
-export function loadContext(g: GlobalOptions): Loaded {
-  const registry = loadRegistry();
-  const configPath = resolve(g.config ?? 'quorum.yaml');
-  let config: QuorumConfig | null = null;
-  if (existsSync(configPath)) {
-    config = parseQuorumConfig(readFileSync(configPath, 'utf8'));
-  } else if (g.config) {
-    throw new CliError(`config file ${configPath} does not exist`);
-  }
+function readConfig(configPath: string, explicit: boolean): QuorumConfig | null {
+  if (existsSync(configPath)) return parseQuorumConfig(readFileSync(configPath, 'utf8'));
+  if (explicit) throw new CliError(`config file ${configPath} does not exist`);
+  return null;
+}
+
+export function loadContext(options: GlobalOptions): Loaded {
+  const configPath = resolve(options.config ?? DEFAULT_CONFIG_FILE);
+  const config = readConfig(configPath, options.config !== undefined);
   const network =
-    parseNetwork(g.network) ??
-    parseNetwork(process.env['QUORUM_NETWORK']) ??
+    parseNetwork(options.network) ??
+    parseNetwork(process.env['QUORUM_NETWORK'] || undefined) ??
     config?.network ??
     Network.MAINNET;
-  return { registry, configPath, config, network };
+  return { registry: loadRegistry(), configPath, config, network };
 }
 
-export function resolveLoaded(loaded: Loaded): ResolvedConfig {
-  if (!loaded.config) throw new CliError('no quorum.yaml found; create one or pass --config');
+export function resolveLoaded(loaded: Loaded): ResolvedConfig | null {
+  if (!loaded.config) return null;
   return resolveConfig({ ...loaded.config, network: loaded.network }, loaded.registry);
 }
 
-export function rpcFor(network: Network, g: GlobalOptions): RpcContext {
-  return getServer(network, g.rpc ? { url: g.rpc } : {});
+export function requireResolved(loaded: Loaded, command: string): ResolvedConfig {
+  const resolved = resolveLoaded(loaded);
+  if (!resolved)
+    throw new CliError(`quorum ${command} needs a quorum.yaml; create one or pass --config`);
+  return resolved;
 }
 
-export function toCliError(error: unknown): CliError {
-  if (error instanceof CliError) return error;
-  if (error instanceof ConfigError) return new CliError(error.message);
-  if (error instanceof Error) return new CliError(error.message);
-  return new CliError(String(error));
+export function rpcFor(network: Network, options: GlobalOptions): RpcContext {
+  return getServer(network, options.rpc ? { url: options.rpc } : {});
 }
