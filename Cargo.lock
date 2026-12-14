@@ -1353,11 +1353,7 @@ dependencies = [
 name = "quorum-eval"
 version = "0.1.0"
 dependencies = [
- "quorum-sep40",
  "quorum-types",
- "serde",
- "serde_json",
- "soroban-sdk",
 ]
 
 [[package]]
@@ -1387,7 +1383,6 @@ dependencies = [
  "quorum-sep40",
  "quorum-testkit",
  "quorum-types",
- "serde",
  "serde_json",
  "soroban-sdk",
 ]
@@ -1415,7 +1410,18 @@ name = "quorum-types"
 version = "0.1.0"
 dependencies = [
  "quorum-sep40",
+ "serde",
  "soroban-sdk",
+]
+
+[[package]]
+name = "quorum-wasm"
+version = "0.1.0"
+dependencies = [
+ "quorum-eval",
+ "quorum-types",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

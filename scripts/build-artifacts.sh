@@ -4,7 +4,8 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
-contracts=(quorum_mock_oracle quorum_router quorum_example_consumer)
+contracts=(quorum-mock-oracle quorum-router quorum-example-consumer)
+artifacts=(quorum_mock_oracle quorum_router quorum_example_consumer quorum_eval)
 mode="${1:-build}"
 
 sha() {
@@ -16,23 +17,32 @@ if ! stellar contract build --help >/dev/null 2>&1; then
   exit 2
 fi
 
-stellar contract build >/dev/null
+for package in "${contracts[@]}"; do
+  stellar contract build --package "$package" >/dev/null
+done
+
+remap="--remap-path-prefix=$root=/src --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
+RUSTFLAGS="$remap" cargo build --release --target wasm32-unknown-unknown --package quorum-wasm --quiet
 
 out="$root/artifacts"
 if [ "$mode" = "--verify" ]; then
   out="$(mktemp -d)"
 fi
 mkdir -p "$out"
-for name in "${contracts[@]}"; do
-  cp "target/wasm32v1-none/release/$name.wasm" "$out/$name.wasm"
+for name in "${artifacts[@]}"; do
+  case "$name" in
+    quorum_eval) from="target/wasm32-unknown-unknown/release/quorum_wasm.wasm" ;;
+    *) from="target/wasm32v1-none/release/$name.wasm" ;;
+  esac
+  cp "$from" "$out/$name.wasm"
 done
-(cd "$out" && sha "${contracts[@]/%/.wasm}" > SHA256SUMS)
+(cd "$out" && sha "${artifacts[@]/%/.wasm}" > SHA256SUMS)
 
 if [ "$mode" = "--verify" ]; then
   if diff -u "$root/artifacts/SHA256SUMS" "$out/SHA256SUMS"; then
     echo "artifacts match a fresh build"
   else
-    echo "artifacts differ from a fresh build, run scripts/build-contracts.sh and commit the result" >&2
+    echo "artifacts differ from a fresh build, run scripts/build-artifacts.sh and commit the result" >&2
     exit 1
   fi
 fi

@@ -20,13 +20,15 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.98.1
-          targets: wasm32v1-none
+          targets: wasm32v1-none, wasm32-unknown-unknown
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Clippy wasm
+        run: cargo clippy --release --target wasm32-unknown-unknown --package quorum-wasm -- -D warnings
       - name: Test
         run: cargo test --workspace
       - name: Install stellar cli
@@ -34,7 +36,7 @@ jobs:
           curl -sL "https://github.com/stellar/stellar-cli/releases/download/v${STELLAR_CLI_VERSION}/stellar-cli-${STELLAR_CLI_VERSION}-x86_64-unknown-linux-gnu.tar.gz" | tar xz -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Committed artifacts match a fresh build
-        run: scripts/build-contracts.sh --verify
+        run: scripts/build-artifacts.sh --verify
 
   typescript:
     runs-on: ubuntu-latest
