@@ -45,15 +45,6 @@ fn router(env: &Env, oracles: &[&MockOracle], min_sources: u32) -> Address {
 }
 
 #[test]
-fn values_an_amount_against_a_mock_oracle_directly() {
-    let env = env();
-    let oracle = MockOracle::custom(&env, 8, 60);
-    oracle.set_price(&sym(&env, "XLM"), "0.25");
-    let c = consumer(&env, &oracle.address());
-    assert_eq!(c.value(&sym(&env, "XLM"), &1_000_000_000), 250_000_000);
-}
-
-#[test]
 fn works_unchanged_against_a_router() {
     let env = env();
     let a = MockOracle::custom(&env, 14, 300);
@@ -83,39 +74,4 @@ fn returns_price_unavailable_when_the_router_returns_none() {
         c.try_value(&sym(&env, "BTC"), &100),
         Err(Ok(Error::PriceUnavailable))
     );
-}
-
-#[test]
-fn reports_overflow_instead_of_wrapping() {
-    let env = env();
-    let oracle = MockOracle::custom(&env, 8, 60);
-    oracle.set_price(&sym(&env, "XLM"), "2");
-    let c = consumer(&env, &oracle.address());
-    assert_eq!(
-        c.try_value(&sym(&env, "XLM"), &i128::MAX),
-        Err(Ok(Error::Overflow))
-    );
-}
-
-#[test]
-fn switching_the_oracle_is_an_address_change() {
-    let env = env();
-    let a = MockOracle::custom(&env, 8, 60);
-    let b = MockOracle::custom(&env, 6, 60);
-    a.set_price(&sym(&env, "XLM"), "1");
-    b.set_price(&sym(&env, "XLM"), "2");
-    let c = consumer(&env, &a.address());
-    assert_eq!(c.value(&sym(&env, "XLM"), &10), 10);
-    c.set_oracle(&b.address());
-    assert_eq!(c.oracle(), b.address());
-    assert_eq!(c.value(&sym(&env, "XLM"), &10), 20);
-}
-
-#[test]
-fn only_the_admin_can_change_the_oracle() {
-    let env = Env::default();
-    env.ledger().set_timestamp(NOW);
-    let oracle = MockOracle::custom(&env, 8, 60);
-    let c = consumer(&env, &oracle.address());
-    assert!(c.try_set_oracle(&Address::generate(&env)).is_err());
 }

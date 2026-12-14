@@ -3,11 +3,10 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { tempDir } from './support.js';
 
-const tsx = fileURLToPath(new URL('../node_modules/.bin/tsx', import.meta.url));
-const bin = fileURLToPath(new URL('../src/bin.ts', import.meta.url));
+const bin = fileURLToPath(new URL('../dist/bin.js', import.meta.url));
 
 function quorum(...args: string[]) {
-  const result = spawnSync(tsx, [bin, ...args], {
+  const result = spawnSync(process.execPath, [bin, ...args], {
     cwd: tempDir(),
     encoding: 'utf8',
     env: { ...process.env, QUORUM_NETWORK: '' },

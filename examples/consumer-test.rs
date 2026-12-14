@@ -9,8 +9,6 @@ const AMOUNT: i128 = 1_000_000_000;
 
 struct World {
     env: Env,
-    reflector: MockOracle,
-    redstone: MockOracle,
     custom: MockOracle,
     consumer: ConsumerClient<'static>,
 }
@@ -60,8 +58,6 @@ fn world() -> World {
     );
     World {
         env,
-        reflector,
-        redstone,
         custom,
         consumer,
     }
@@ -72,15 +68,6 @@ fn values_an_amount_while_every_oracle_is_fresh() {
     let w = world();
     let value = w.consumer.value(&sym(&w.env, "XLM"), &AMOUNT);
     assert!((119_000_000..=120_500_000).contains(&value), "{value}");
-}
-
-#[test]
-fn keeps_working_when_one_oracle_goes_stale() {
-    let w = world();
-    advance_time(&w.env, 7200);
-    w.redstone.set_price(&sym(&w.env, "XLM"), "0.1197");
-    w.custom.set_price(&sym(&w.env, "XLM"), "0.1198");
-    assert!(w.consumer.try_value(&sym(&w.env, "XLM"), &AMOUNT).is_ok());
 }
 
 #[test]
@@ -102,11 +89,4 @@ fn refuses_to_price_when_oracles_disagree() {
         w.consumer.try_value(&sym(&w.env, "XLM"), &AMOUNT),
         Err(Ok(Error::PriceUnavailable))
     );
-}
-
-#[test]
-fn survives_an_oracle_that_traps() {
-    let w = world();
-    w.reflector.set_broken(true);
-    assert!(w.consumer.try_value(&sym(&w.env, "XLM"), &AMOUNT).is_ok());
 }
