@@ -4,11 +4,9 @@ import { z } from 'zod';
 export const NETWORKS = ['mainnet', 'testnet'] as const;
 export type Network = (typeof NETWORKS)[number];
 
-export const contractId = z
-  .string()
-  .refine((s) => StrKey.isValidContract(s), {
-    message: 'must be a valid contract id starting with C',
-  });
+export const contractId = z.string().refine((s) => StrKey.isValidContract(s), {
+  message: 'must be a valid contract id starting with C',
+});
 
 const symbolName = z
   .string()
