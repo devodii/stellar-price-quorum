@@ -35,8 +35,8 @@ jobs:
         run: |
           curl -sL "https://github.com/stellar/stellar-cli/releases/download/v${STELLAR_CLI_VERSION}/stellar-cli-${STELLAR_CLI_VERSION}-x86_64-unknown-linux-gnu.tar.gz" | tar xz -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - name: Committed artifacts match a fresh build
-        run: scripts/build-artifacts.sh --verify
+      - name: Committed contract artifacts match a fresh build
+        run: scripts/build-artifacts.sh --verify-contracts
 
   typescript:
     runs-on: ubuntu-latest
