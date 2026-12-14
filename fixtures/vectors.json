@@ -773,12 +773,18 @@
         "decimals": 14,
         "price": "100000000000000",
         "timestamp": 990
+      },
+      {
+        "decimals": 14,
+        "price": "100000000000000",
+        "timestamp": 500
       }
     ],
     "expect": null,
     "statuses": [
       "ok",
-      "ok"
+      "ok",
+      "stale"
     ]
   },
   {
