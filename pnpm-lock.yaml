@@ -35,6 +35,12 @@ importers:
       '@price-quorum/core':
         specifier: workspace:*
         version: link:../core
+      '@price-quorum/eval':
+        specifier: workspace:*
+        version: link:../eval
+      '@price-quorum/types':
+        specifier: workspace:*
+        version: link:../types
       '@stellar/stellar-sdk':
         specifier: ^17.5.0
         version: 17.5.0(debug@4.4.3)

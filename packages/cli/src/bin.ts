@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import { CliError, EXIT_ERROR } from './errors.js';
 import { toCliError, type GlobalOptions } from './options.js';
 import { runCheck } from './commands/check.js';
+import { runDemo } from './commands/demo.js';
 import { runDeploy } from './commands/deploy.js';
 import { runSnapshot } from './commands/snapshot.js';
 import { runStatus } from './commands/status.js';
@@ -56,5 +57,10 @@ program
   .action((opts: { yes?: boolean; fund?: boolean }, cmd: Command) =>
     run(() => runDeploy(opts, globals(cmd))),
   );
+
+program
+  .command('demo')
+  .description('deploy mocks, a router and a consumer on testnet and walk through failures')
+  .action((_opts, cmd: Command) => run(() => runDemo(globals(cmd))));
 
 await program.parseAsync(process.argv);

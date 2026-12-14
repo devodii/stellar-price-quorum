@@ -4,7 +4,9 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "bin": { "quorum": "./bin/quorum.mjs" },
+  "bin": {
+    "quorum": "./bin/quorum.mjs"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
@@ -12,6 +14,8 @@
   },
   "dependencies": {
     "@price-quorum/core": "workspace:*",
+    "@price-quorum/eval": "workspace:*",
+    "@price-quorum/types": "workspace:*",
     "@stellar/stellar-sdk": "^17.5.0",
     "commander": "^15.1.0",
     "tsx": "^4.21.0",
