@@ -46,6 +46,10 @@ jobs:
           cache: pnpm
       - name: Install
         run: pnpm install --frozen-lockfile
+      - name: Generated types are up to date
+        run: |
+          pnpm codegen
+          git diff --exit-code -- crates/types packages/types
       - name: Build
         run: pnpm build
       - name: Test
