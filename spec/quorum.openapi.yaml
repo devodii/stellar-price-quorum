@@ -1,0 +1,311 @@
+openapi: 3.1.0
+info:
+  title: Price Quorum shared types
+  version: 0.1.0
+  description: >-
+    Single source of truth for the data shapes shared by the Soroban contracts,
+    the TypeScript packages and the registry, config and fixture files.
+    Rust types are emitted by scripts/codegen.ts and TypeScript types and zod
+    schemas by @hey-api/openapi-ts. Run pnpm codegen after editing this file.
+paths: {}
+x-quorum-constants:
+  MAX_SOURCES:
+    value: 5
+    type: u32
+    description: Most sources a router asset can aggregate.
+  FUTURE_TOLERANCE:
+    value: 60
+    type: u64
+    description: Seconds a source timestamp may lead the ledger clock before it counts as Future.
+  DEFAULT_MAX_AGE:
+    value: 600
+    type: u64
+    description: Default staleness limit in seconds for quorum.yaml and quorum check.
+  DEFAULT_MAX_DEVIATION_BPS:
+    value: 100
+    type: u32
+    description: Default allowed spread between healthy sources, in basis points.
+components:
+  schemas:
+    Network:
+      type: string
+      enum: [mainnet, testnet]
+      x-enum-varnames: [Mainnet, Testnet]
+    SnapshotNetwork:
+      type: string
+      enum: [mainnet, testnet, sample]
+      x-enum-varnames: [Mainnet, Testnet, Sample]
+    ContractId:
+      type: string
+      pattern: '^C[A-Z2-7]{55}$'
+      description: A Soroban contract address (strkey, starts with C).
+    SymbolName:
+      type: string
+      pattern: '^[A-Za-z0-9_]{1,32}$'
+      description: A Soroban symbol, 1 to 32 letters, digits or underscores.
+    Int128String:
+      type: string
+      pattern: '^-?[0-9]+$'
+      description: An i128 written as a base 10 string so no precision is lost.
+    NetworkContracts:
+      type: object
+      additionalProperties: false
+      required: [mainnet, testnet]
+      properties:
+        mainnet:
+          oneOf: [{ $ref: '#/components/schemas/ContractId' }, { type: 'null' }]
+        testnet:
+          oneOf: [{ $ref: '#/components/schemas/ContractId' }, { type: 'null' }]
+    AssetKey:
+      description: How one oracle is asked for an asset, mirroring SEP-40 Asset.
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [other]
+          properties:
+            other: { $ref: '#/components/schemas/SymbolName' }
+        - type: object
+          additionalProperties: false
+          required: [stellar]
+          properties:
+            stellar: { $ref: '#/components/schemas/ContractId' }
+        - type: object
+          additionalProperties: false
+          required: [stellar]
+          properties:
+            stellar: { $ref: '#/components/schemas/NetworkContracts' }
+    Policy:
+      type: string
+      enum: [median, first_healthy]
+      x-enum-varnames: [Median, FirstHealthy]
+      x-soroban: contracttype
+      description: How healthy readings are combined.
+    Status:
+      type: string
+      enum: [ok, stale, missing, non_positive, future, failed]
+      x-enum-varnames: [Ok, Stale, Missing, NonPositive, Future, Failed]
+      x-soroban: contracttype
+      description: Health of one source reading.
+    Flag:
+      type: string
+      enum:
+        - stale
+        - missing
+        - non_positive
+        - future
+        - failed
+        - diverged
+        - insufficient_sources
+        - single_source
+        - decimals_differ
+        - resolution_differs
+      x-enum-varnames:
+        - Stale
+        - Missing
+        - NonPositive
+        - Future
+        - Failed
+        - Diverged
+        - InsufficientSources
+        - SingleSource
+        - DecimalsDiffer
+        - ResolutionDiffers
+    FailReason:
+      type: string
+      enum: [insufficient, diverged, overflow]
+      x-enum-varnames: [Insufficient, Diverged, Overflow]
+    RouterError:
+      type: integer
+      enum: [1, 2, 3, 4, 5, 6]
+      x-enum-varnames:
+        - InvalidConfig
+        - TooManySources
+        - DuplicateSource
+        - BaseMismatch
+        - SourceUnreachable
+        - AssetNotConfigured
+      x-soroban: contracterror
+    RouterSource:
+      type: object
+      additionalProperties: false
+      required: [oracle, asset, decimals]
+      x-soroban: contracttype
+      x-rust-name: Source
+      properties:
+        oracle: { $ref: '#/components/schemas/ContractId', x-soroban-type: Address }
+        asset: { $ref: '#/components/schemas/AssetKey', x-soroban-type: 'quorum_sep40::Asset' }
+        decimals: { type: integer, minimum: 0, maximum: 38, x-soroban-type: u32 }
+    RouterAssetConfig:
+      type: object
+      additionalProperties: false
+      required: [sources, min_sources, max_age, max_deviation_bps, policy]
+      x-soroban: contracttype
+      x-rust-name: AssetConfig
+      properties:
+        sources:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items: { $ref: '#/components/schemas/RouterSource' }
+        min_sources: { type: integer, minimum: 1, x-soroban-type: u32 }
+        max_age: { type: integer, minimum: 1, x-soroban-type: u64 }
+        max_deviation_bps: { type: integer, minimum: 1, maximum: 10000, x-soroban-type: u32 }
+        policy: { $ref: '#/components/schemas/Policy' }
+    SourceReading:
+      type: object
+      additionalProperties: false
+      required: [oracle, status, price, timestamp]
+      x-soroban: contracttype
+      properties:
+        oracle: { $ref: '#/components/schemas/ContractId', x-soroban-type: Address }
+        status: { $ref: '#/components/schemas/Status' }
+        price: { $ref: '#/components/schemas/Int128String', x-soroban-type: i128 }
+        timestamp: { type: integer, minimum: 0, x-soroban-type: u64 }
+    SourceSpec:
+      type: object
+      additionalProperties: false
+      description: One source in quorum.yaml, either a registry oracle id or a raw SEP-40 address.
+      properties:
+        oracle: { type: string }
+        address: { $ref: '#/components/schemas/ContractId' }
+        key: { $ref: '#/components/schemas/AssetKey' }
+    QuorumAssetConfig:
+      type: object
+      additionalProperties: false
+      required: [key, sources]
+      properties:
+        key: { $ref: '#/components/schemas/AssetKey' }
+        policy: { $ref: '#/components/schemas/Policy' }
+        min_sources: { type: integer, minimum: 1 }
+        max_age: { type: integer, minimum: 1 }
+        max_deviation_bps: { type: integer, minimum: 1, maximum: 10000 }
+        sources:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/SourceSpec' }
+    QuorumConfig:
+      type: object
+      additionalProperties: false
+      required: [version, network, assets]
+      properties:
+        version: { type: integer, const: 1 }
+        network: { $ref: '#/components/schemas/Network' }
+        base:
+          oneOf: [{ $ref: '#/components/schemas/SymbolName' }, { $ref: '#/components/schemas/AssetKey' }]
+        decimals: { type: integer, minimum: 0, maximum: 38 }
+        resolution: { type: integer, minimum: 1 }
+        router:
+          oneOf: [{ $ref: '#/components/schemas/ContractId' }, { type: 'null' }]
+        assets:
+          type: object
+          additionalProperties: { $ref: '#/components/schemas/QuorumAssetConfig' }
+    OracleEntry:
+      type: object
+      additionalProperties: false
+      required: [name, kind, base, decimals, resolution, source, verified, contracts]
+      properties:
+        name: { type: string, minLength: 1 }
+        kind: { type: string, const: sep40 }
+        base: { $ref: '#/components/schemas/AssetKey' }
+        decimals:
+          oneOf: [{ type: integer, minimum: 0, maximum: 38 }, { type: 'null' }]
+        resolution:
+          oneOf: [{ type: integer, minimum: 1 }, { type: 'null' }]
+        source: { type: string, format: uri }
+        verified: { type: boolean }
+        contracts: { $ref: '#/components/schemas/NetworkContracts' }
+    AssetEntry:
+      type: object
+      additionalProperties: false
+      required: [name, stellar_contract, keys]
+      properties:
+        name: { type: string, minLength: 1 }
+        stellar_contract: { $ref: '#/components/schemas/NetworkContracts' }
+        keys:
+          type: object
+          additionalProperties: { $ref: '#/components/schemas/AssetKey' }
+    FeedsRegistry:
+      type: object
+      additionalProperties: false
+      required: [version, updated, oracles, assets]
+      properties:
+        version: { type: integer, const: 1 }
+        updated: { type: string }
+        oracles:
+          type: object
+          additionalProperties: { $ref: '#/components/schemas/OracleEntry' }
+        assets:
+          type: object
+          additionalProperties: { $ref: '#/components/schemas/AssetEntry' }
+    SnapshotRecord:
+      type: object
+      additionalProperties: false
+      required: [price, timestamp]
+      properties:
+        price: { $ref: '#/components/schemas/Int128String' }
+        timestamp: { type: integer, minimum: 0 }
+    SnapshotOracle:
+      type: object
+      additionalProperties: false
+      required: [address, decimals, resolution, base, prices]
+      properties:
+        address: { $ref: '#/components/schemas/ContractId' }
+        decimals: { type: integer, minimum: 0, maximum: 38 }
+        resolution: { type: integer, minimum: 1 }
+        base: { type: string, minLength: 1 }
+        prices:
+          type: object
+          additionalProperties:
+            type: array
+            minItems: 1
+            items: { $ref: '#/components/schemas/SnapshotRecord' }
+    Snapshot:
+      type: object
+      additionalProperties: false
+      required: [version, network, captured_at, oracles]
+      properties:
+        version: { type: integer, const: 1 }
+        network: { $ref: '#/components/schemas/SnapshotNetwork' }
+        captured_at: { type: integer, minimum: 0 }
+        oracles:
+          type: object
+          additionalProperties: { $ref: '#/components/schemas/SnapshotOracle' }
+    VectorSource:
+      type: object
+      additionalProperties: false
+      required: [decimals, timestamp]
+      properties:
+        decimals: { type: integer, minimum: 0 }
+        price: { $ref: '#/components/schemas/Int128String' }
+        timestamp: { type: integer, minimum: 0 }
+        state:
+          type: string
+          enum: [missing, broken]
+          x-enum-varnames: [Missing, Broken]
+    VectorExpect:
+      type: object
+      additionalProperties: false
+      required: [price, timestamp]
+      properties:
+        price: { $ref: '#/components/schemas/Int128String' }
+        timestamp: { type: integer, minimum: 0 }
+    Vector:
+      type: object
+      additionalProperties: false
+      required: [name, out_decimals, now, max_age, min_sources, max_deviation_bps, policy, sources, expect, statuses]
+      properties:
+        name: { type: string }
+        out_decimals: { type: integer, minimum: 0 }
+        now: { type: integer, minimum: 0 }
+        max_age: { type: integer, minimum: 1 }
+        min_sources: { type: integer, minimum: 1 }
+        max_deviation_bps: { type: integer, minimum: 1, maximum: 10000 }
+        policy: { $ref: '#/components/schemas/Policy' }
+        sources:
+          type: array
+          items: { $ref: '#/components/schemas/VectorSource' }
+        expect:
+          oneOf: [{ $ref: '#/components/schemas/VectorExpect' }, { type: 'null' }]
+        statuses:
+          type: array
+          items: { $ref: '#/components/schemas/Status' }
