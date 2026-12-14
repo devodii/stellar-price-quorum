@@ -1,6 +1,6 @@
 #![no_std]
 
-use quorum_sep40::{Asset, PriceData, PriceFeedTrait};
+use quorum_types::{Asset, PriceData, PriceFeedTrait};
 use quorum_types::{MOCK_MAX_RECORDS, TTL_EXTEND_TO, TTL_THRESHOLD};
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, panic_with_error, Address, Env, Vec,

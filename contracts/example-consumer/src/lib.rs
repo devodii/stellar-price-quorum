@@ -1,6 +1,6 @@
 #![no_std]
 
-use quorum_sep40::{Asset, PriceFeedClient};
+use quorum_types::{Asset, PriceFeedClient};
 use soroban_sdk::{contract, contracterror, contractimpl, contracttype, Address, Env};
 
 #[contracterror]

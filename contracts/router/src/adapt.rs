@@ -1,5 +1,5 @@
 use crate::rules::{aggregate, classify, Aggregate, Read, Reading};
-use quorum_sep40::PriceFeedClient;
+use quorum_types::PriceFeedClient;
 use quorum_types::{AssetConfig, RouterError, SourceReading, Status, MAX_SOURCES};
 use soroban_sdk::{panic_with_error, Env, Vec};
 

@@ -8,7 +8,7 @@ use soroban_sdk::{
 };
 
 pub use decimal::{rescale, scale, try_scale, ScaleError};
-pub use quorum_sep40::{Asset, PriceData};
+pub use quorum_types::{Asset, PriceData};
 use quorum_types::{BPS_SCALE, DEFAULT_BASE_SYMBOL};
 pub use snapshot::{Snapshot, SnapshotOracle, SnapshotRecord};
 
