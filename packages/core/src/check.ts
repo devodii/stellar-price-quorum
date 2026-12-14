@@ -10,28 +10,13 @@ import {
   type ResolvedKey,
   type ResolvedSource,
 } from './registry.js';
-import {
-  evaluate,
-  type FailReason,
-  type Policy,
-  type SourceReadingInput,
-  type Status,
-} from './math.js';
+import { evaluate, type RawReading } from '@price-quorum/eval';
+import type { FailReason, Flag, Status } from '@price-quorum/types';
 import { readSep40, type Sep40Reading } from './oracle.js';
 import { latestLedgerTime, type RpcContext } from './rpc.js';
 import type { Network, Registry } from './schema.js';
 
-export type Flag =
-  | 'stale'
-  | 'missing'
-  | 'non_positive'
-  | 'future'
-  | 'failed'
-  | 'diverged'
-  | 'insufficient_sources'
-  | 'single_source'
-  | 'decimals_differ'
-  | 'resolution_differs';
+export type { Flag };
 
 export const INFORMATIONAL_FLAGS: ReadonlySet<Flag> = new Set([
   'decimals_differ',
@@ -129,7 +114,7 @@ export function defaultTarget(
   };
 }
 
-function toInput(r: Sep40Reading): SourceReadingInput {
+function toInput(r: Sep40Reading): RawReading {
   if (r.decimals === null || r.priceFailed) {
     return { decimals: r.decimals ?? 0, price: null, timestamp: 0n, state: 'broken' };
   }
@@ -147,7 +132,7 @@ export function assemble(target: CheckTarget, raw: Sep40Reading[], now: bigint):
       maxAge: BigInt(target.maxAge),
       minSources: target.minSources,
       maxDeviationBps: BigInt(target.maxDeviationBps),
-      policy: target.policy as Policy,
+      policy: target.policy,
     },
     inputs,
     now,

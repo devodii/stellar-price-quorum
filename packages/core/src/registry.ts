@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { DEFAULT_MAX_AGE, DEFAULT_MAX_DEVIATION_BPS, MAX_SOURCES } from '@price-quorum/types';
 import { parse } from 'yaml';
 import {
   formatZodError,
@@ -12,8 +13,6 @@ import {
   type Registry,
   type SourceSpec,
 } from './schema.js';
-
-export const MAX_SOURCES = 5;
 
 export class ConfigError extends Error {}
 
@@ -47,8 +46,7 @@ export interface ResolvedConfig {
   assets: ResolvedAsset[];
 }
 
-export const DEFAULT_MAX_AGE = 600;
-export const DEFAULT_MAX_DEVIATION_BPS = 100;
+export { DEFAULT_MAX_AGE, DEFAULT_MAX_DEVIATION_BPS, MAX_SOURCES };
 
 export function defaultRegistryPath(): string {
   return fileURLToPath(new URL('../../../registry/feeds.yaml', import.meta.url));
@@ -199,13 +197,15 @@ export function resolveSource(
 export function resolveConfig(config: QuorumConfig, registry: Registry): ResolvedConfig {
   const network = config.network;
   const assets: ResolvedAsset[] = [];
-  const base: ResolvedKey =
-    typeof config.base === 'string'
-      ? { kind: 'other', symbol: config.base }
-      : (resolveKey(config.base, network) ??
-        (() => {
-          throw new ConfigError(`base: no address for ${network}`);
-        })());
+  const configuredBase = config.base ?? 'USD';
+  let base: ResolvedKey;
+  if (typeof configuredBase === 'string') {
+    base = { kind: 'other', symbol: configuredBase };
+  } else {
+    const resolved = resolveKey(configuredBase, network);
+    if (!resolved) throw new ConfigError(`base: no address for ${network}`);
+    base = resolved;
+  }
   for (const [symbol, asset] of Object.entries(config.assets)) {
     const at = `assets.${symbol}`;
     if (asset.sources.length > MAX_SOURCES) {
@@ -241,19 +241,19 @@ export function resolveConfig(config: QuorumConfig, registry: Registry): Resolve
     assets.push({
       symbol,
       routerKey,
-      policy: asset.policy,
+      policy: asset.policy ?? 'median',
       minSources,
-      maxAge: asset.max_age,
-      maxDeviationBps: asset.max_deviation_bps,
+      maxAge: asset.max_age ?? DEFAULT_MAX_AGE,
+      maxDeviationBps: asset.max_deviation_bps ?? DEFAULT_MAX_DEVIATION_BPS,
       sources,
     });
   }
   return {
     network,
     base,
-    decimals: config.decimals,
-    resolution: config.resolution,
-    router: config.router,
+    decimals: config.decimals ?? 14,
+    resolution: config.resolution ?? 300,
+    router: config.router ?? null,
     assets,
   };
 }

@@ -161,6 +161,13 @@ describe('quorum.yaml', () => {
 
   it('rejects an invalid contract id', () => {
     const y = baseYaml('      - address: CABC\n        key: { other: XLM }');
-    expect(() => parseQuorumConfig(y)).toThrow(/valid contract id/);
+    expect(() => parseQuorumConfig(y)).toThrow(/assets\.XLM\.sources\.0\.address/);
+  });
+
+  it('rejects a well shaped contract id with a bad checksum', () => {
+    const good = registry.oracles['redstone']!.contracts.mainnet!;
+    const bad = `${good.slice(0, -1)}${good.endsWith('A') ? 'B' : 'A'}`;
+    const y = baseYaml(`      - address: ${bad}\n        key: { other: XLM }`);
+    expect(() => parseQuorumConfig(y)).toThrow(/checksum mismatch/);
   });
 });
