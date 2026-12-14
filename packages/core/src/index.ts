@@ -8,7 +8,6 @@ export * from './friendbot.js';
 export * from './key.js';
 export * from './mock.js';
 export * from './oracle.js';
-export * from './presets.js';
 export * from './registry.js';
 export * from './router.js';
 export * from './rpc.js';
