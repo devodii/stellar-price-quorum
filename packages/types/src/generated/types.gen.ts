@@ -353,7 +353,6 @@ export type GetPriceInput = {
 export type SnapshotInput = {
     assets: Array<SymbolName>;
     network: Network;
-    out_path?: string;
 };
 
 /**

@@ -1,5 +1,3 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
 import {
   ConfigError,
   capture,
@@ -37,7 +35,6 @@ import {
 import { createMcpHandler } from 'mcp-handler';
 import { stringify } from 'yaml';
 
-const DEFAULT_SNAPSHOT_PATH = 'fixtures/snapshot.json';
 const DEFAULT_ORACLE_ARG = 'oracle';
 
 const reply = (summary: string, data: Record<string, unknown>) => ({
@@ -161,16 +158,13 @@ export const handler = createMcpHandler((server) => {
   server.registerTool(
     'snapshot',
     {
-      description: 'Capture real oracle prices into a fixture file the quorum-testkit can load',
+      description:
+        'Capture real oracle prices as a snapshot fixture the quorum-testkit can load. Save the returned JSON as fixtures/snapshot.json',
       inputSchema: zSnapshotInput,
     },
-    async ({ assets, network, out_path = DEFAULT_SNAPSHOT_PATH }) => {
-      const captured = await capture(getServer(network), loadRegistry(), assets);
-      const path = resolve(out_path);
-      mkdirSync(dirname(path), { recursive: true });
-      writeFileSync(path, `${JSON.stringify(captured, null, 2)}\n`);
-      const oracles = Object.keys(captured.oracles);
-      return reply(`wrote ${path} with ${oracles.join(', ')}`, { path, oracles });
+    async ({ assets, network }) => {
+      const snapshot = await capture(getServer(network), loadRegistry(), assets);
+      return reply(`captured ${Object.keys(snapshot.oracles).join(', ')}`, { snapshot });
     },
   );
 

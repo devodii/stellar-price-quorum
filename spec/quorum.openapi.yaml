@@ -351,7 +351,6 @@ components:
           minItems: 1
           items: { $ref: '#/components/schemas/SymbolName' }
         network: { $ref: '#/components/schemas/Network' }
-        out_path: { type: string, minLength: 1 }
     TestTemplateInput:
       type: object
       additionalProperties: false

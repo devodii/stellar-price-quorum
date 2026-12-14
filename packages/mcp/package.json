@@ -1,16 +1,39 @@
 {
   "name": "@price-quorum/mcp",
   "version": "0.1.0",
-  "private": true,
+  "description": "Price Quorum MCP server for coding agents",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/devodii/stellar-price-quorum.git",
+    "directory": "packages/mcp"
+  },
+  "homepage": "https://devodii.github.io/stellar-price-quorum/",
+  "keywords": [
+    "stellar",
+    "soroban",
+    "oracle",
+    "sep-40",
+    "price-feed"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
   "type": "module",
   "bin": {
-    "quorum-mcp": "./src/bin.ts"
+    "quorum-mcp": "./dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
-    "start": "tsx src/bin.ts"
+    "start": "node dist/bin.js",
+    "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

@@ -294,8 +294,7 @@ export const zGetPriceInput = z.object({
  */
 export const zSnapshotInput = z.object({
     assets: z.array(zSymbolName).min(1),
-    network: zNetwork,
-    out_path: z.string().min(1).optional()
+    network: zNetwork
 });
 
 /**
