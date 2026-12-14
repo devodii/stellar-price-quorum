@@ -405,3 +405,91 @@ export type Vector = {
     expect: PricePoint | null;
     statuses: Array<Status>;
 };
+
+/**
+ * A failure the testkit can put an oracle into.
+ */
+export const Scenario = {
+    /**
+     * Stale
+     */
+    STALE: 'stale',
+    /**
+     * Missing
+     */
+    MISSING: 'missing',
+    /**
+     * Zero
+     */
+    ZERO: 'zero',
+    /**
+     * Diverged
+     */
+    DIVERGED: 'diverged',
+    /**
+     * Broken
+     */
+    BROKEN: 'broken'
+} as const;
+
+/**
+ * A failure the testkit can put an oracle into.
+ */
+export type Scenario = typeof Scenario[keyof typeof Scenario];
+
+/**
+ * Input of the list_feeds tool.
+ */
+export type ListFeedsInput = {
+    asset?: SymbolName;
+    network: Network;
+};
+
+/**
+ * Input of the get_price tool.
+ */
+export type GetPriceInput = {
+    asset: SymbolName;
+    network: Network;
+};
+
+/**
+ * Input of the snapshot tool.
+ */
+export type SnapshotInput = {
+    assets: Array<SymbolName>;
+    network: Network;
+    out_path?: string;
+};
+
+/**
+ * Input of the test_template tool.
+ */
+export type TestTemplateInput = {
+    scenarios: Array<Scenario>;
+    oracle_arg_name?: string;
+};
+
+/**
+ * Input of the router_config tool.
+ */
+export type RouterConfigInput = {
+    assets: Array<SymbolName>;
+    network: Network;
+    min_sources?: number;
+    max_age?: number;
+    max_deviation_bps?: number;
+};
+
+/**
+ * Input of the mock_set tool. Testnet only.
+ */
+export type MockSetInput = {
+    mock_address: ContractId;
+    asset: SymbolName;
+    /**
+     * A decimal price such as 0.2513.
+     */
+    price: string;
+    age_seconds?: number;
+};

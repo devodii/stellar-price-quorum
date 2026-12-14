@@ -268,3 +268,68 @@ export const zVector = z.strictObject({
     expect: zPricePoint.nullable(),
     statuses: z.array(zStatus)
 });
+
+/**
+ * A failure the testkit can put an oracle into.
+ */
+export const zScenario = z.enum([
+    'stale',
+    'missing',
+    'zero',
+    'diverged',
+    'broken'
+]);
+
+/**
+ * Input of the list_feeds tool.
+ */
+export const zListFeedsInput = z.strictObject({
+    asset: zSymbolName.optional(),
+    network: zNetwork
+});
+
+/**
+ * Input of the get_price tool.
+ */
+export const zGetPriceInput = z.strictObject({
+    asset: zSymbolName,
+    network: zNetwork
+});
+
+/**
+ * Input of the snapshot tool.
+ */
+export const zSnapshotInput = z.strictObject({
+    assets: z.array(zSymbolName).min(1),
+    network: zNetwork,
+    out_path: z.string().min(1).optional()
+});
+
+/**
+ * Input of the test_template tool.
+ */
+export const zTestTemplateInput = z.strictObject({
+    scenarios: z.array(zScenario).min(1),
+    oracle_arg_name: z.string().regex(/^[a-z_][a-z0-9_]*$/).optional()
+});
+
+/**
+ * Input of the router_config tool.
+ */
+export const zRouterConfigInput = z.strictObject({
+    assets: z.array(zSymbolName).min(1),
+    network: zNetwork,
+    min_sources: z.int().gte(1).optional(),
+    max_age: z.int().gte(1).optional(),
+    max_deviation_bps: z.int().gte(1).lte(10000).optional()
+});
+
+/**
+ * Input of the mock_set tool. Testnet only.
+ */
+export const zMockSetInput = z.strictObject({
+    mock_address: zContractId,
+    asset: zSymbolName,
+    price: z.string().regex(/^[0-9]+(\.[0-9]+)?$/),
+    age_seconds: z.int().gte(0).optional()
+});
