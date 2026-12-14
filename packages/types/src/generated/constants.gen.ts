@@ -14,6 +14,14 @@ export const DEFAULT_MAX_DEVIATION_BPS = 100;
 export const BPS_SCALE = 10000;
 /** Policy used when quorum.yaml does not name one. */
 export const DEFAULT_POLICY: Policy = Policy.MEDIAN;
+/** Healthy sources required when quorum.yaml names no min_sources and has at least two sources. */
+export const DEFAULT_MIN_SOURCES = 2;
+/** Router price decimals when quorum.yaml does not set decimals. */
+export const DEFAULT_DECIMALS = 14;
+/** Router resolution in seconds when quorum.yaml does not set resolution. */
+export const DEFAULT_RESOLUTION = 300;
+/** Base asset symbol when quorum.yaml does not set base. */
+export const DEFAULT_BASE_SYMBOL = "USD";
 /** First topic of every event the router emits. */
 export const EVENT_NAMESPACE = "quorum";
 /** Second topic of the event emitted when healthy sources disagree. */

@@ -33,6 +33,22 @@ x-quorum-constants:
     value: median
     type: Policy
     description: Policy used when quorum.yaml does not name one.
+  DEFAULT_MIN_SOURCES:
+    value: 2
+    type: u32
+    description: Healthy sources required when quorum.yaml names no min_sources and has at least two sources.
+  DEFAULT_DECIMALS:
+    value: 14
+    type: u32
+    description: Router price decimals when quorum.yaml does not set decimals.
+  DEFAULT_RESOLUTION:
+    value: 300
+    type: u32
+    description: Router resolution in seconds when quorum.yaml does not set resolution.
+  DEFAULT_BASE_SYMBOL:
+    value: USD
+    type: str
+    description: Base asset symbol when quorum.yaml does not set base.
   EVENT_NAMESPACE:
     value: quorum
     type: str
@@ -298,6 +314,11 @@ components:
         oracles:
           type: object
           additionalProperties: { $ref: '#/components/schemas/SnapshotOracle' }
+    ReadState:
+      type: string
+      description: A source that returned nothing or trapped instead of a price.
+      enum: [missing, broken]
+      x-enum-varnames: [Missing, Broken]
     VectorSource:
       type: object
       additionalProperties: false
@@ -306,10 +327,7 @@ components:
         decimals: { type: integer, minimum: 0 }
         price: { $ref: '#/components/schemas/Int128String' }
         timestamp: { type: integer, minimum: 0 }
-        state:
-          type: string
-          enum: [missing, broken]
-          x-enum-varnames: [Missing, Broken]
+        state: { $ref: '#/components/schemas/ReadState' }
     VectorExpect:
       type: object
       additionalProperties: false

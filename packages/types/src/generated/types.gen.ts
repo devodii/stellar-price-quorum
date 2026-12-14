@@ -332,11 +332,27 @@ export type Snapshot = {
     };
 };
 
+/**
+ * A source that returned nothing or trapped instead of a price.
+ */
+export const ReadState = { /**
+     * Missing
+     */
+    MISSING: 'missing', /**
+     * Broken
+     */
+    BROKEN: 'broken' } as const;
+
+/**
+ * A source that returned nothing or trapped instead of a price.
+ */
+export type ReadState = typeof ReadState[keyof typeof ReadState];
+
 export type VectorSource = {
     decimals: number;
     price?: Int128String;
     timestamp: number;
-    state?: 'missing' | 'broken';
+    state?: ReadState;
 };
 
 export type VectorExpect = {

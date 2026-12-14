@@ -195,11 +195,16 @@ export const zSnapshot = z.strictObject({
     oracles: z.record(z.string(), zSnapshotOracle)
 });
 
+/**
+ * A source that returned nothing or trapped instead of a price.
+ */
+export const zReadState = z.enum(['missing', 'broken']);
+
 export const zVectorSource = z.strictObject({
     decimals: z.int().gte(0),
     price: zInt128String.optional(),
     timestamp: z.int().gte(0),
-    state: z.enum(['missing', 'broken']).optional()
+    state: zReadState.optional()
 });
 
 export const zVectorExpect = z.strictObject({
