@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { Command, CommanderError } from 'commander';
 import { EXIT_ERROR, toCliError } from './errors.js';
-import { DEFAULT_DECIMALS, DEFAULT_RESOLUTION } from '@price-quorum/types';
+import { DEFAULT_DECIMALS, DEFAULT_RESOLUTION } from '@stellar-price-quorum/types';
 import type { GlobalOptions } from './options.js';
 import { runCheck } from './commands/check.js';
 import { runDemo } from './commands/demo/index.js';

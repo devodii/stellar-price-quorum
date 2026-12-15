@@ -1,4 +1,4 @@
-import type { Int128String } from '@price-quorum/types';
+import type { Int128String } from '@stellar-price-quorum/types';
 
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3600;

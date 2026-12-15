@@ -12,7 +12,7 @@ import {
   resolveConfig,
   setMockPrice,
   signerFromEnv,
-} from '@price-quorum/core';
+} from '@stellar-price-quorum/core';
 import {
   DEFAULT_BASE_SYMBOL,
   DEFAULT_DECIMALS,
@@ -31,7 +31,7 @@ import {
   zTestTemplateInput,
   type QuorumConfig,
   type RouterConfigInput,
-} from '@price-quorum/types';
+} from '@stellar-price-quorum/types';
 import { createMcpHandler } from 'mcp-handler';
 import { stringify } from 'yaml';
 

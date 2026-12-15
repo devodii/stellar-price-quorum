@@ -28,7 +28,7 @@ assets:
 
 ```
 export QUORUM_SECRET_KEY=S...
-npx price-quorum deploy
+npx @stellar-price-quorum/cli deploy
 ```
 
 `deploy` uploads the router, configures every asset, writes the router address back into `quorum.yaml` and prints the transaction hashes. On mainnet it asks for `--yes`. Then give your contract the router address instead of the oracle address. Nothing else changes, because the router implements SEP-40.

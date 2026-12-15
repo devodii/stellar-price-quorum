@@ -1,4 +1,4 @@
-import { DEFAULT_MAX_AGE, Flag, Network, Outcome, Policy, Status } from '@price-quorum/types';
+import { DEFAULT_MAX_AGE, Flag, Network, Outcome, Policy, Status } from '@stellar-price-quorum/types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   assemble,

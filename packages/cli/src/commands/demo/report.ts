@@ -1,5 +1,5 @@
-import { formatPrice } from '@price-quorum/core';
-import type { PricePoint, SourceReading } from '@price-quorum/types';
+import { formatPrice } from '@stellar-price-quorum/core';
+import type { PricePoint, SourceReading } from '@stellar-price-quorum/types';
 import { statusRows, table } from '../../render.js';
 import { CONSUMER_AMOUNT, CONSUMER_DECIMALS, OBSERVED_ASSET } from './plan.js';
 

@@ -1,4 +1,4 @@
-import { FUTURE_TOLERANCE, ReadState, Status } from '@price-quorum/types';
+import { FUTURE_TOLERANCE, ReadState, Status } from '@stellar-price-quorum/types';
 import { normalize } from './normalize.js';
 
 export interface Read {

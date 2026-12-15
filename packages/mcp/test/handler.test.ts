@@ -1,4 +1,4 @@
-import { Network, Scenario } from '@price-quorum/types';
+import { Network, Scenario } from '@stellar-price-quorum/types';
 import { describe, expect, it } from 'vitest';
 import { buildQuorumConfig, handler, renderTestTemplate } from '../src/handler.js';
 

@@ -1,5 +1,5 @@
-import { latestLedgerTime, readRouterStatus, type ResolvedAsset } from '@price-quorum/core';
-import { Status, type Network, type SourceReading } from '@price-quorum/types';
+import { latestLedgerTime, readRouterStatus, type ResolvedAsset } from '@stellar-price-quorum/core';
+import { Status, type Network, type SourceReading } from '@stellar-price-quorum/types';
 import { CliError, EXIT_CHECK_FAILED, EXIT_OK } from '../errors.js';
 import { loadContext, requireResolved, rpcFor, type GlobalOptions } from '../options.js';
 import { shortId, statusRows, table } from '../render.js';

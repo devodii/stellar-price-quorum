@@ -1,5 +1,5 @@
 import { xdr } from '@stellar/stellar-sdk';
-import type { PricePoint } from '@price-quorum/types';
+import type { PricePoint } from '@stellar-price-quorum/types';
 import { toPricePoint } from './decode.js';
 import { DecodeError, errorMessage } from './errors.js';
 import type { ConcreteKey } from './key.js';

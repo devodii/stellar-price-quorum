@@ -3,7 +3,7 @@ import type {
   EvaluateResponse,
   NormalizeRequest,
   NormalizeResponse,
-} from '@price-quorum/types';
+} from '@stellar-price-quorum/types';
 import { aggregate } from './aggregate.js';
 import { classify } from './classify.js';
 import { normalize as scale } from './normalize.js';

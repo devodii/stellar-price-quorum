@@ -1,4 +1,4 @@
-import { Network } from '@price-quorum/types';
+import { Network } from '@stellar-price-quorum/types';
 import { describe, expect, it } from 'vitest';
 import { check, defaultTarget } from '../src/check.js';
 import { keyLabel, resolveKey } from '../src/key.js';

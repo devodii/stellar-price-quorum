@@ -1,4 +1,4 @@
-import type { FeedsRegistry, Network, Snapshot, SnapshotOracle } from '@price-quorum/types';
+import type { FeedsRegistry, Network, Snapshot, SnapshotOracle } from '@stellar-price-quorum/types';
 import { ConfigError } from './errors.js';
 import { keyLabel } from './key.js';
 import { readHistory, readMeta } from './oracle.js';

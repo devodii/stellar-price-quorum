@@ -1,6 +1,6 @@
 import type { Keypair } from '@stellar/stellar-sdk';
-import { fundWithFriendbot, type RpcContext } from '@price-quorum/core';
-import { Network } from '@price-quorum/types';
+import { fundWithFriendbot, type RpcContext } from '@stellar-price-quorum/core';
+import { Network } from '@stellar-price-quorum/types';
 import { CliError } from './errors.js';
 
 export async function ensureFunded(ctx: RpcContext, signer: Keypair, fund: boolean): Promise<void> {

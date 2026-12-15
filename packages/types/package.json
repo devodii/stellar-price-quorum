@@ -1,5 +1,5 @@
 {
-  "name": "@price-quorum/types",
+  "name": "@stellar-price-quorum/types",
   "version": "0.1.0",
   "description": "Types, zod schemas and constants shared by the Price Quorum packages",
   "license": "MIT",

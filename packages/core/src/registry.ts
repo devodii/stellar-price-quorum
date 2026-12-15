@@ -5,7 +5,7 @@ import {
   type FeedsRegistry,
   type Network,
   type OracleEntry,
-} from '@price-quorum/types';
+} from '@stellar-price-quorum/types';
 import { otherKey, resolveKey, sameKey, type ConcreteKey } from './key.js';
 import { parseRegistry } from './schema.js';
 

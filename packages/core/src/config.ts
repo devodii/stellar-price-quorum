@@ -14,7 +14,7 @@ import {
   type QuorumConfig,
   type RouterAssetConfig,
   type SourceSpec,
-} from '@price-quorum/types';
+} from '@stellar-price-quorum/types';
 import { ConfigError } from './errors.js';
 import { keyLabel, otherKey, resolveKey, type ConcreteKey } from './key.js';
 import { registryKey, type ResolvedSource } from './registry.js';

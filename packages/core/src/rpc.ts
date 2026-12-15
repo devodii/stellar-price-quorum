@@ -8,7 +8,7 @@ import {
   TransactionBuilder,
   xdr,
 } from '@stellar/stellar-sdk';
-import { Network } from '@price-quorum/types';
+import { Network } from '@stellar-price-quorum/types';
 import { z } from 'zod';
 import { errorMessage, NetworkError, SimulationError } from './errors.js';
 

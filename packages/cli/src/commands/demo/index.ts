@@ -1,6 +1,6 @@
 import { Keypair } from '@stellar/stellar-sdk';
-import { FRIENDBOT_URL } from '@price-quorum/core';
-import { Network } from '@price-quorum/types';
+import { FRIENDBOT_URL } from '@stellar-price-quorum/core';
+import { Network } from '@stellar-price-quorum/types';
 import { CliError, EXIT_ERROR, EXIT_OK } from '../../errors.js';
 import { rpcFor, type GlobalOptions } from '../../options.js';
 import { OBSERVED_ASSET, STALE_SECONDS } from './plan.js';

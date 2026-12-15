@@ -32,10 +32,10 @@ importers:
 
   packages/cli:
     dependencies:
-      '@price-quorum/core':
+      '@stellar-price-quorum/core':
         specifier: workspace:*
         version: link:../core
-      '@price-quorum/types':
+      '@stellar-price-quorum/types':
         specifier: workspace:*
         version: link:../types
       '@stellar/stellar-sdk':
@@ -50,7 +50,7 @@ importers:
 
   packages/core:
     dependencies:
-      '@price-quorum/types':
+      '@stellar-price-quorum/types':
         specifier: workspace:*
         version: link:../types
       '@stellar/stellar-sdk':
@@ -71,10 +71,10 @@ importers:
       '@modelcontextprotocol/server':
         specifier: ^2.5.0
         version: 2.5.0
-      '@price-quorum/core':
+      '@stellar-price-quorum/core':
         specifier: workspace:*
         version: link:../core
-      '@price-quorum/types':
+      '@stellar-price-quorum/types':
         specifier: workspace:*
         version: link:../types
       mcp-handler:

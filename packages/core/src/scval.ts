@@ -1,5 +1,5 @@
 import { Address, nativeToScVal, xdr } from '@stellar/stellar-sdk';
-import { type AssetKey, type RouterAssetConfig, type RouterSource } from '@price-quorum/types';
+import { type AssetKey, type RouterAssetConfig, type RouterSource } from '@stellar-price-quorum/types';
 import { ConfigError, DecodeError } from './errors.js';
 import type { ConcreteKey } from './key.js';
 

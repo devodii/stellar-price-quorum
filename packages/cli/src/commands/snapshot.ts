@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { capture, formatAge, formatPrice } from '@price-quorum/core';
-import type { Snapshot } from '@price-quorum/types';
+import { capture, formatAge, formatPrice } from '@stellar-price-quorum/core';
+import type { Snapshot } from '@stellar-price-quorum/types';
 import { CliError, EXIT_OK } from '../errors.js';
 import { loadContext, rpcFor, type GlobalOptions } from '../options.js';
 

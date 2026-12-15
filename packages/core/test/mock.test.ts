@@ -1,5 +1,5 @@
 import { Keypair, scValToNative } from '@stellar/stellar-sdk';
-import { Network } from '@price-quorum/types';
+import { Network } from '@stellar-price-quorum/types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConfigError } from '../src/errors.js';
 import {

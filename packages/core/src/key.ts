@@ -1,4 +1,4 @@
-import type { AssetKey, Network, NetworkContracts } from '@price-quorum/types';
+import type { AssetKey, Network, NetworkContracts } from '@stellar-price-quorum/types';
 
 export type ConcreteKey = Exclude<AssetKey, { stellar: NetworkContracts }>;
 

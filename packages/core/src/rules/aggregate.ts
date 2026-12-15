@@ -1,4 +1,4 @@
-import { BPS_SCALE, MAX_SOURCES, Outcome, Policy, Status } from '@price-quorum/types';
+import { BPS_SCALE, MAX_SOURCES, Outcome, Policy, Status } from '@stellar-price-quorum/types';
 import type { Reading } from './classify.js';
 import { fitsI128 } from './normalize.js';
 

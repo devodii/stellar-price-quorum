@@ -22,7 +22,7 @@ import {
   uploadWasm,
   type ResolvedAsset,
   type RpcContext,
-} from '@price-quorum/core';
+} from '@stellar-price-quorum/core';
 import {
   DEFAULT_BASE_SYMBOL,
   DEFAULT_DECIMALS,
@@ -33,7 +33,7 @@ import {
   DEFAULT_RESOLUTION,
   Status,
   type Snapshot,
-} from '@price-quorum/types';
+} from '@stellar-price-quorum/types';
 import { loadWasm, WASM_FILES } from '../../artifacts.js';
 import { findDivergedEvent, readConsumerValue } from './chain.js';
 import {

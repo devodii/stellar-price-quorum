@@ -7,8 +7,8 @@ import {
   resolveConfig,
   type ResolvedConfig,
   type RpcContext,
-} from '@price-quorum/core';
-import { Network, type FeedsRegistry, type QuorumConfig } from '@price-quorum/types';
+} from '@stellar-price-quorum/core';
+import { Network, type FeedsRegistry, type QuorumConfig } from '@stellar-price-quorum/types';
 import { CliError } from './errors.js';
 
 const DEFAULT_CONFIG_FILE = 'quorum.yaml';

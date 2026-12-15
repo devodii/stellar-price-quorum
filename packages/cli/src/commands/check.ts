@@ -4,7 +4,7 @@ import {
   targetFromAsset,
   type CheckTarget,
   type ResolvedConfig,
-} from '@price-quorum/core';
+} from '@stellar-price-quorum/core';
 import { CliError, EXIT_CHECK_FAILED, EXIT_OK } from '../errors.js';
 import { loadContext, resolveLoaded, rpcFor, type GlobalOptions, type Loaded } from '../options.js';
 import { renderCheck } from '../render.js';

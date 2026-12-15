@@ -1,5 +1,5 @@
-import { normalize } from '@price-quorum/core';
-import { SnapshotNetwork, type Int128String, type Snapshot } from '@price-quorum/types';
+import { normalize } from '@stellar-price-quorum/core';
+import { SnapshotNetwork, type Int128String, type Snapshot } from '@stellar-price-quorum/types';
 import { CliError } from '../../errors.js';
 
 export const ASSETS = ['XLM', 'USDC'] as const;

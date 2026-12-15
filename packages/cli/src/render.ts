@@ -4,8 +4,8 @@ import {
   INFORMATIONAL_FLAGS,
   type CheckReading,
   type CheckResult,
-} from '@price-quorum/core';
-import { Outcome, Status, type SourceReading } from '@price-quorum/types';
+} from '@stellar-price-quorum/core';
+import { Outcome, Status, type SourceReading } from '@stellar-price-quorum/types';
 
 const DISPLAY_DIGITS = 8;
 const LONG_ID = 20;

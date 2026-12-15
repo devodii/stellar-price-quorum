@@ -9,11 +9,11 @@
   },
   "packageManager": "pnpm@11.18.0",
   "scripts": {
-    "prepare": "pnpm build",
+    "prepare": "pnpm codegen && pnpm build",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm build && pnpm -r test",
-    "demo": "pnpm --filter price-quorum demo",
+    "demo": "pnpm --filter @stellar-price-quorum/cli demo",
     "quorum": "node packages/cli/dist/bin.js",
     "codegen": "openapi-ts",
     "artifacts": "stellar contract build && mkdir -p packages/cli/artifacts && cp target/wasm32v1-none/release/quorum_*.wasm packages/cli/artifacts/ && (cd packages/cli/artifacts && shasum -a 256 *.wasm > SHA256SUMS)",

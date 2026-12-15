@@ -12,8 +12,8 @@ import {
   type MirrorResult,
   type MockDeployment,
   type RpcContext,
-} from '@price-quorum/core';
-import { Network } from '@price-quorum/types';
+} from '@stellar-price-quorum/core';
+import { Network } from '@stellar-price-quorum/types';
 import type { Keypair } from '@stellar/stellar-sdk';
 import { loadWasm, WASM_FILES } from '../artifacts.js';
 import { CliError, EXIT_OK } from '../errors.js';

@@ -1,4 +1,4 @@
-import { errorMessage, QuorumError } from '@price-quorum/core';
+import { errorMessage, QuorumError } from '@stellar-price-quorum/core';
 
 export class DemoStepError extends QuorumError {
   constructor(

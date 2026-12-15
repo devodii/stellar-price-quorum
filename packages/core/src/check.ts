@@ -15,7 +15,7 @@ import {
   type Network,
   type RawReading,
   type Reading,
-} from '@price-quorum/types';
+} from '@stellar-price-quorum/types';
 import { zip3 } from './collections.js';
 import type { AssetRules, ResolvedAsset } from './config.js';
 import { ConfigError } from './errors.js';

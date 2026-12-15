@@ -25,7 +25,7 @@ Add it to your MCP client:
 
 A client that only speaks stdio can bridge with `npx mcp-remote <url>`.
 
-To run your own, install `@price-quorum/mcp` and run `quorum-mcp`. It serves on `http://localhost:3333/mcp`, or on `PORT`.
+To run your own, install `@stellar-price-quorum/mcp` and run `quorum-mcp`. It serves on `http://localhost:3333/mcp`, or on `PORT`.
 
 ## Tools
 

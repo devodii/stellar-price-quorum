@@ -3,7 +3,7 @@ import {
   type RouterAssetConfig,
   type RouterSource,
   type SourceReading,
-} from '@price-quorum/types';
+} from '@stellar-price-quorum/types';
 import { z } from 'zod';
 import type { Keypair } from '@stellar/stellar-sdk';
 import { DecodeError } from './errors.js';

@@ -1,5 +1,5 @@
 {
-  "name": "price-quorum",
+  "name": "@stellar-price-quorum/cli",
   "version": "0.1.0",
   "description": "The quorum command line: check oracles, capture snapshots and deploy a price router on Soroban",
   "license": "MIT",
@@ -37,8 +37,8 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@price-quorum/core": "workspace:*",
-    "@price-quorum/types": "workspace:*",
+    "@stellar-price-quorum/core": "workspace:*",
+    "@stellar-price-quorum/types": "workspace:*",
     "@stellar/stellar-sdk": "^17.5.0",
     "commander": "^15.1.0",
     "yaml": "^2.9.1"

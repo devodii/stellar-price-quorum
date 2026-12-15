@@ -9,7 +9,7 @@ import {
   type FeedsRegistry,
   type QuorumConfig,
   type Snapshot,
-} from '@price-quorum/types';
+} from '@stellar-price-quorum/types';
 import { parse as parseYaml } from 'yaml';
 import type { z } from 'zod';
 import { ConfigError } from './errors.js';

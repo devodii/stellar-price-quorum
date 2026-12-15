@@ -1,4 +1,4 @@
-import type { PricePoint } from '@price-quorum/types';
+import type { PricePoint } from '@stellar-price-quorum/types';
 import { z } from 'zod';
 import { DecodeError } from './errors.js';
 

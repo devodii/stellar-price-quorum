@@ -1,4 +1,4 @@
-import { Network } from '@price-quorum/types';
+import { Network } from '@stellar-price-quorum/types';
 import type { RpcContext } from '../src/rpc.js';
 
 export const ORACLE = 'CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN';

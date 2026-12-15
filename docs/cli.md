@@ -6,10 +6,10 @@ nav_order: 4
 # CLI
 
 ```
-npx price-quorum <command>
+npx @stellar-price-quorum/cli <command>
 ```
 
-or install it once with `npm install -g price-quorum` and run `quorum <command>`.
+or install it once with `npm install -g @stellar-price-quorum/cli` and run `quorum <command>`.
 
 Options for every command: `--network <testnet|mainnet>`, `--rpc <url>`, `--json`, `--config <path>` (default `./quorum.yaml`). Exit code `0` means success, `1` means a check found no consensus, `2` means a usage, config or network error.
 

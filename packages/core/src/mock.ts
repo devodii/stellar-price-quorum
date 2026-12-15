@@ -6,7 +6,7 @@ import {
   type FeedsRegistry,
   type Int128String,
   type MockSetInput,
-} from '@price-quorum/types';
+} from '@stellar-price-quorum/types';
 import { ConfigError } from './errors.js';
 import { otherKey } from './key.js';
 import { readMeta, readSep40 } from './oracle.js';

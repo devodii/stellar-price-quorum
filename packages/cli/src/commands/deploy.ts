@@ -7,8 +7,8 @@ import {
   signerFromEnv,
   uploadWasm,
   type ResolvedConfig,
-} from '@price-quorum/core';
-import { Network } from '@price-quorum/types';
+} from '@stellar-price-quorum/core';
+import { Network } from '@stellar-price-quorum/types';
 import { parseDocument } from 'yaml';
 import { loadWasm, WASM_FILES } from '../artifacts.js';
 import { ensureFunded } from '../funding.js';

@@ -6,8 +6,8 @@ import {
   SimulationError,
   type ConcreteKey,
   type RpcContext,
-} from '@price-quorum/core';
-import { EVENT_DIVERGED, EVENT_NAMESPACE } from '@price-quorum/types';
+} from '@stellar-price-quorum/core';
+import { EVENT_DIVERGED, EVENT_NAMESPACE } from '@stellar-price-quorum/types';
 import type { ConsumerValue } from './report.js';
 
 const CONSUMER_ERRORS: Record<number, string> = { 1: 'PriceUnavailable' };

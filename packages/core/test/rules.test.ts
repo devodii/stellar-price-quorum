@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { Outcome, Policy, zVector } from '@price-quorum/types';
+import { Outcome, Policy, zVector } from '@stellar-price-quorum/types';
 import { describe, expect, it } from 'vitest';
 import { evaluate, normalize } from '../src/rules/index.js';
 
