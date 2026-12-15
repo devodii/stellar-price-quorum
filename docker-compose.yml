@@ -22,22 +22,3 @@ services:
       QUORUM_SECRET_KEY:
     ports:
       - "3333:3333"
-
-  test-typescript:
-    <<: *node
-    command: sh -c "pnpm build && pnpm test"
-
-  test-rust:
-    build:
-      context: .
-      dockerfile_inline: |
-        FROM rust:1.98.1-bookworm
-        RUN rustup target add wasm32v1-none
-        WORKDIR /app
-        COPY . .
-    environment:
-      CARGO_PROFILE_DEV_DEBUG: "0"
-    tmpfs:
-      - /app/target:exec,size=6g
-      - /usr/local/cargo/registry:exec,size=1g
-    command: cargo test --workspace

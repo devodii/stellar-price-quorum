@@ -66,7 +66,7 @@ Price Quorum is not audited. Read the [limits](https://devodii.github.io/stellar
 docker compose up
 ```
 
-One command provisions the whole project from a clean clone. It installs dependencies, regenerates the types from `spec/quorum.openapi.yaml`, builds every package, then runs the testnet demo (three mock oracles, a router and a consumer, no secrets needed), the TypeScript and Rust test suites, and the MCP server on http://localhost:3333/mcp. Docker is the only requirement. Run one part with `docker compose up demo`, `test-typescript`, `test-rust` or `mcp`.
+One command provisions the project from a clean clone. It installs dependencies, regenerates the types from `spec/quorum.openapi.yaml`, builds every package, then runs the testnet demo (three mock oracles, a router and a consumer, no secrets needed) and serves the MCP server on http://localhost:3333/mcp. Docker is the only requirement. Run one part with `docker compose up demo` or `docker compose up mcp`.
 
 ## Contributing
 
