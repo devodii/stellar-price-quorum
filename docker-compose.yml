@@ -16,7 +16,7 @@ services:
 
   mcp:
     <<: *node
-    command: pnpm --filter @price-quorum/mcp start
+    command: pnpm --filter @stellar-price-quorum/mcp start
     environment:
       PORT: 3333
       QUORUM_SECRET_KEY:
@@ -37,4 +37,7 @@ services:
         COPY . .
     environment:
       CARGO_PROFILE_DEV_DEBUG: "0"
+    tmpfs:
+      - /app/target:exec,size=6g
+      - /usr/local/cargo/registry:exec,size=1g
     command: cargo test --workspace
