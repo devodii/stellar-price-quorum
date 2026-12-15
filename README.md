@@ -37,7 +37,7 @@ assets:
 ```
 
 ```
-QUORUM_SECRET_KEY=S... npx price-quorum deploy
+QUORUM_SECRET_KEY=S... npx @stellar-price-quorum/cli deploy
 ```
 
 Point your contract at the router address. It implements SEP-40, so nothing else changes. See the [router guide](https://devodii.github.io/stellar-price-quorum/router).
@@ -45,7 +45,7 @@ Point your contract at the router address. It implements SEP-40, so nothing else
 ## Compare oracles from the terminal
 
 ```
-npx price-quorum check XLM USDC --network mainnet
+npx @stellar-price-quorum/cli check XLM USDC --network mainnet
 ```
 
 ## Use it from your coding agent
@@ -60,9 +60,17 @@ https://devodii.github.io/stellar-price-quorum
 
 Price Quorum is not audited. Read the [limits](https://devodii.github.io/stellar-price-quorum/limits) before relying on it.
 
+## Run everything
+
+```
+docker compose up
+```
+
+One command provisions the whole project from a clean clone. It installs dependencies, regenerates the types from `spec/quorum.openapi.yaml`, builds every package, then runs the testnet demo (three mock oracles, a router and a consumer, no secrets needed), the TypeScript and Rust test suites, and the MCP server on http://localhost:3333/mcp. Docker is the only requirement. Run one part with `docker compose up demo`, `test-typescript`, `test-rust` or `mcp`.
+
 ## Contributing
 
-`docker compose up` runs the testnet demo, both test suites and the MCP server. See [AGENTS.md](AGENTS.md) for the project rules.
+See [AGENTS.md](AGENTS.md) for the project rules.
 
 ## License
 
